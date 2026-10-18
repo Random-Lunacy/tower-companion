@@ -99,3 +99,23 @@ describe.skipIf(!haveRom)('control-flow check across a whole play session', () =
     console.log(`flow check: ${flow.visited.size} distinct instruction addresses executed, ${flow.notTakenCalls} not-taken CALLs`);
   });
 });
+
+describe.skipIf(!haveRom)('power cycle', () => {
+  it('blanks the display, lamps and motor, then boots back to the "--" prompt', () => {
+    const m = bootTower();
+    startGame(m, 2);
+    m.tap('inventory', 120, 50);
+    waitText(m, '10', 10000);
+    expect(m.lamps.upper).toBe(true);
+
+    m.powerOn({ seed: 9 });
+    expect(m.displayText).toBe('  ');
+    expect(m.lamps.text).toBe('---');
+    expect(m.drum.motor).toBe(false);
+    waitText(m, '--', 2000);
+    // and the game starts over
+    m.runMs(300);
+    m.tap('yes', 120, 50);
+    waitText(m, 'L1', 30000);
+  });
+});

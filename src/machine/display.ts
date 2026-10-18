@@ -31,6 +31,14 @@ export class Display {
     this.tau = tauCycles;
   }
 
+  /** Everything dark: no segments driven, no afterglow. */
+  reset(): void {
+    for (const b of this.brightness) b.fill(0);
+    this.driveDigit = 0;
+    this.driveSegments = 0;
+    this.since = 0;
+  }
+
   private integrate(cycle: number): void {
     const dt = cycle - this.since;
     if (dt <= 0) return;

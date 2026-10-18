@@ -53,6 +53,12 @@ export class DarkTower {
 
   powerOn(ram: 'zero' | { seed: number } = 'zero'): void {
     this.cpu.reset();
+    // the outputs all drop with the chip: digits and lamps go dark, the motor stops, the speaker falls silent
+    this.keypad.releaseAll();
+    this.display.reset();
+    this.speaker.update(0, 0);
+    this.speaker.drain();
+    this.outputsChanged();
     if (ram !== 'zero') {
       let s = ram.seed >>> 0 || 1;
       for (let i = 0; i < this.cpu.ram.length; i++) {
