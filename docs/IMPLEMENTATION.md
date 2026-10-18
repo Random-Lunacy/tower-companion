@@ -53,7 +53,7 @@ Build in this order, each with unit tests:
 - **Gate:** play a full turn sequence in the browser on desktop + phone with silent audio.
 
 ## M4 — Audio + polish
-- **Status: implemented; sound not yet verified by ear** (no audio device in the dev environment). Done: oscillator calibrated to **425 kHz** by matching the ROM's start-of-game tune to `intro.mid` (pitch error 0.14 semitones rms, pace within 3%; locked in by `test/audio.calibration.test.ts`; drum pulse timing re-derived so the ROTDRUM landmark still holds); `SquareRenderer` (pure, tested) + `EdgeClock` (emulated cycles to audio-clock time, 80 ms lead, re-anchors after stalls) behind an AudioWorklet; drum motor loop from `assets/sounds/motor.mp3` keyed to R9; mute, volume (persisted), and a ♪ visual cue that also lights when muted.
+- **Status: implemented; sound checked by ear by the maintainer against a physical tower (very close, if not identical).** Done: oscillator calibrated to **425 kHz** by matching the ROM's start-of-game tune to `intro.mid` (pitch error 0.14 semitones rms, pace within 3%; locked in by `test/audio.calibration.test.ts`; drum pulse timing re-derived so the ROTDRUM landmark still holds); `SquareRenderer` (pure, tested) + `EdgeClock` (emulated cycles to audio-clock time, 80 ms lead, re-anchors after stalls) behind an AudioWorklet; drum motor loop from `assets/sounds/motor.mp3` keyed to R9; mute, volume (persisted), and a ♪ visual cue that also lights when muted.
 - The WAV recordings in `~/repos/DarkTower/sounds/wav` were not usable for pitch: they ring at the speaker's ~2.7 kHz resonance whatever the note. The MIDI transcriptions were.
 - Not done: tune drum animation timing and LED flash rates by eye/ear.
 
