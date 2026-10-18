@@ -79,13 +79,20 @@ export class AudioOut {
     if (!ctx || !node || ctx.state !== 'running') return;
     this.clock.sync(frameStartCycle, ctx.currentTime);
     if (edges.length === 0) return;
-    const times = new Float64Array(edges.length);
-    const levels = new Uint8Array(edges.length);
-    for (let i = 0; i < edges.length; i++) {
-      times[i] = this.clock.timeOf(edges[i].cycle);
-      levels[i] = edges[i].level;
+    // edges already in the past (e.g. produced while the drum wait was being skipped) are dropped
+    // rather than played as a burst
+    const now = ctx.currentTime;
+    const times: number[] = [];
+    const levels: number[] = [];
+    for (const e of edges) {
+      const t = this.clock.timeOf(e.cycle);
+      if (t >= now) {
+        times.push(t);
+        levels.push(e.level);
+      }
     }
-    node.port.postMessage({ times, levels });
+    if (times.length === 0) return;
+    node.port.postMessage({ times: Float64Array.from(times), levels: Uint8Array.from(levels) });
   }
 
   /** Stop sound immediately (pause). */

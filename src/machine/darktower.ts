@@ -45,6 +45,13 @@ export class DarkTower {
   readonly speaker = new Speaker();
   readonly drum: Drum;
   readonly cyclesPerMs: number;
+  /**
+   * Real-time-equivalent cycles elapsed: equals cpu.cycles, except while the drum wait is being
+   * skipped (see runMsSkippingDrum), when it advances more slowly. Speaker edges are stamped with it
+   * so audio stays on the real clock.
+   */
+  wallCycles = 0;
+  private skipBoost = 1;
 
   constructor(rom: Uint8Array, opts: MachineOptions = {}) {
     const oscHz = opts.oscHz ?? DEFAULT_OSC_HZ;
@@ -59,6 +66,7 @@ export class DarkTower {
 
   powerOn(ram: 'zero' | { seed: number } = 'zero'): void {
     this.cpu.reset();
+    this.wallCycles = 0;
     // the outputs all drop with the chip: digits and lamps go dark, the motor stops, the speaker falls silent
     this.keypad.releaseAll();
     this.display.reset();
@@ -87,6 +95,7 @@ export class DarkTower {
   restoreState(s: MachineState): void {
     if (s.version !== 1) throw new Error(`unsupported snapshot version ${s.version}`);
     this.cpu.restoreState(s.cpu);
+    this.wallCycles = this.cpu.cycles;
     this.drum.restoreState(s.drum);
     this.keypad.releaseAll();
     this.speaker.drain();
@@ -97,11 +106,12 @@ export class DarkTower {
     const { cpu } = this;
     this.display.update(cpu.o, cpu.cycles);
     this.lamps.update(cpu.r);
-    this.speaker.update(cpu.r, cpu.cycles);
+    this.speaker.update(cpu.r, this.wallCycles);
     this.drum.motor = !!(cpu.r & (1 << 9));
   }
 
   step(): void {
+    this.wallCycles += this.drum.motor ? 1 / this.skipBoost : 1;
     this.drum.tick();
     this.cpu.step();
   }
@@ -112,6 +122,21 @@ export class DarkTower {
 
   runMs(ms: number): void {
     this.runCycles(Math.round(ms * this.cyclesPerMs));
+  }
+
+  /**
+   * Like runMs, but emulated time passes `boost` times faster while the drum motor runs. The ROM
+   * counts the sensor pulses (it never reads a clock), so the machine goes through exactly the same
+   * states as a normal run; only the wall-clock wait for the drum to turn disappears.
+   */
+  runMsSkippingDrum(ms: number, boost: number): void {
+    const target = this.wallCycles + ms * this.cyclesPerMs;
+    this.skipBoost = boost;
+    try {
+      while (this.wallCycles < target) this.step();
+    } finally {
+      this.skipBoost = 1;
+    }
   }
 
   /** Runs until `done()` is true (checked every instruction); returns false if `maxMs` elapsed first. */

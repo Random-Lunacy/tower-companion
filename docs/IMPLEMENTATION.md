@@ -77,3 +77,8 @@ Build in this order, each with unit tests:
 ## Release hygiene (licensing prep)
 - The ROM, anything derived from it, third-party art and sampled sounds are kept out of the repository. Art is user-supplied (`docs/ART.md`) with generated placeholders; the motor sound is synthesized.
 - **Before making the repository public:** the git history still contains the earlier ROM-derived fixture and the copied art/motor sample (removed from the tree in this change). Publish from a fresh history (or rewrite it with `git filter-repo`), then add the LICENSE.
+
+## Drum effects option
+"Drum effects" in the top bar (remembered per browser, on by default) controls the drum's spinning animation, its motor sound **and the wait for it to turn**. Off: the picture changes straight away.
+
+The ROM never reads a clock: ROTDRUM counts loop iterations while the sensor is high, so only the number and relative width of the sensor pulses matter, not how long they take. With effects off the machine therefore just runs 30x faster in emulated time whenever the drum motor (R9) is on (`DarkTower.runMsSkippingDrum`). Pulse widths are untouched (shrinking them would break the ROM's measurements and its "home pulse is more than twice a short pulse" test), so the ROM goes through exactly the same states as a normal run (`test/machine.scenarios.test.ts` checks that equal emulated cycles give equal state). Speaker edges are stamped with `wallCycles`, a real-time-equivalent clock, so audio keeps its pitch and timing.

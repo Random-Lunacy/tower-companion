@@ -54,6 +54,7 @@ export class TowerView {
   private readonly keyEls = new Map<KeyName, HTMLButtonElement>();
   private lastFrame: string | null | undefined;
   private art = new Map<string, string>();
+  private drumEffects = true;
   private lastLabel = '';
   private lastLabelAt = 0;
 
@@ -142,6 +143,11 @@ export class TowerView {
     for (const name of ALL_FRAMES) new Image().src = this.frameUrl(name);
   }
 
+  /** Show the spinning animation while the drum turns (off: the symbol just changes). */
+  setDrumEffects(on: boolean): void {
+    this.drumEffects = on;
+  }
+
   /** Use these user-supplied images (frame name -> URL); other frames show placeholders. */
   setArt(urls: Map<string, string>): void {
     this.art = urls;
@@ -177,7 +183,7 @@ export class TowerView {
       if (frame) this.drumImg.src = this.frameUrl(frame);
       this.drumEl.classList.toggle('lit', frame !== null);
     }
-    this.drumEl.classList.toggle('spinning', m.drum.motor);
+    this.drumEl.classList.toggle('spinning', this.drumEffects && m.drum.motor);
 
     // screen-reader label, throttled so it doesn't chatter while digits flash
     if (nowMs - this.lastLabelAt > 400) {

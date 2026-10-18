@@ -6,34 +6,18 @@ import { showArtDialog } from './art-dialog.ts';
 import { loadArt } from './art-store.ts';
 import { AudioOut } from './audio-out.ts';
 import { Pacer } from './loop.ts';
+import { loadSettings, saveSettings } from './settings.ts';
 import { checkRom, DARKTOWER_SHA256, kvDelete, kvGet, kvSet } from './rom-store.ts';
 import { KEY_LAYOUT, TowerView } from './tower-view.ts';
 
 const SAVE_INTERVAL_MS = 5000;
+/** With drum effects off, emulated time runs this many times faster while the drum motor turns. */
+const DRUM_SKIP_BOOST = 30;
 const SHORTCUTS = new Map<string, KeyName>(KEY_LAYOUT.map((k) => [k.shortcut.toLowerCase(), k.key]));
 
 interface SavedGame {
   sha: string;
   state: MachineState;
-}
-
-const SETTINGS_KEY = 'dark-tower-companion.sound';
-
-function loadSoundSettings(): { volume: number; muted: boolean } {
-  try {
-    const s = JSON.parse(localStorage.getItem(SETTINGS_KEY) ?? '{}');
-    return { volume: typeof s.volume === 'number' ? Math.min(1, Math.max(0, s.volume)) : 0.6, muted: s.muted === true };
-  } catch {
-    return { volume: 0.6, muted: false };
-  }
-}
-
-function saveSoundSettings(volume: number, muted: boolean): void {
-  try {
-    localStorage.setItem(SETTINGS_KEY, JSON.stringify({ volume, muted }));
-  } catch {
-    /* storage unavailable: settings last for this session only */
-  }
 }
 
 function h<K extends keyof HTMLElementTagNameMap>(tag: K, className?: string, text?: string): HTMLElementTagNameMap[K] {
@@ -107,11 +91,13 @@ function runTower(root: HTMLElement, rom: Uint8Array): void {
   volume.max = '1';
   volume.step = '0.05';
   volume.setAttribute('aria-label', 'Volume');
+  const fxBtn = h('button', 'btn');
+  fxBtn.title = 'The drum’s spinning animation, motor sound and wait. Off: the picture changes straight away.';
   const pauseBtn = h('button', 'btn', 'Pause');
   const powerBtn = h('button', 'btn', 'Power cycle');
   const artBtn = h('button', 'btn', 'Artwork');
   const romBtn = h('button', 'btn', 'Change ROM');
-  bar.append(h('span', 'title', 'Dark Tower'), soundCue, muteBtn, volume, pauseBtn, powerBtn, artBtn, romBtn);
+  bar.append(h('span', 'title', 'Dark Tower'), soundCue, muteBtn, volume, fxBtn, pauseBtn, powerBtn, artBtn, romBtn);
   const stage = h('div', 'stage');
   const toast = h('div', 'toast');
   toast.setAttribute('role', 'status');
@@ -198,7 +184,7 @@ function runTower(root: HTMLElement, rom: Uint8Array): void {
   });
 
   // sound: browsers only allow audio after a user gesture, so start on the first one
-  const sound = loadSoundSettings();
+  const sound = loadSettings();
   const showSound = () => {
     muteBtn.textContent = sound.muted ? '🔇' : '🔊';
     muteBtn.setAttribute('aria-label', sound.muted ? 'Unmute' : 'Mute');
@@ -206,18 +192,27 @@ function runTower(root: HTMLElement, rom: Uint8Array): void {
     volume.value = String(sound.volume);
     audio.setMuted(sound.muted);
     audio.setVolume(sound.volume);
+    fxBtn.textContent = `Drum effects: ${sound.drumEffects ? 'on' : 'off'}`;
+    fxBtn.setAttribute('aria-pressed', String(sound.drumEffects));
+    view.setDrumEffects(sound.drumEffects);
+    if (!sound.drumEffects) audio.setMotor(false);
   };
   showSound();
   muteBtn.addEventListener('click', () => {
     sound.muted = !sound.muted;
     showSound();
-    saveSoundSettings(sound.volume, sound.muted);
+    saveSettings(sound);
   });
   volume.addEventListener('input', () => {
     sound.volume = Number(volume.value);
     if (sound.volume > 0) sound.muted = false;
     showSound();
-    saveSoundSettings(sound.volume, sound.muted);
+    saveSettings(sound);
+  });
+  fxBtn.addEventListener('click', () => {
+    sound.drumEffects = !sound.drumEffects;
+    showSound();
+    saveSettings(sound);
   });
   const startAudio = () => void audio.start();
   window.addEventListener('pointerdown', startAudio, { once: true, capture: true });
@@ -261,12 +256,14 @@ function runTower(root: HTMLElement, rom: Uint8Array): void {
   const frame = (now: number) => {
     if (!root.isConnected) return void clearInterval(saveTimer); // app was replaced (e.g. ROM changed)
     if (!paused) {
-      const startCycle = machine.cpu.cycles;
-      machine.runMs(pacer.advance(now));
+      const startCycle = machine.wallCycles;
+      const ms = pacer.advance(now);
+      if (sound.drumEffects) machine.runMs(ms);
+      else machine.runMsSkippingDrum(ms, DRUM_SKIP_BOOST);
       dirty = true;
       const edges = machine.speaker.drain();
       audio.push(edges, startCycle);
-      audio.setMotor(machine.drum.motor);
+      audio.setMotor(sound.drumEffects && machine.drum.motor);
       if (edges.length > 0) soundUntil = now + 150;
     }
     soundCue.classList.toggle('on', now < soundUntil);
