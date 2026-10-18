@@ -7,7 +7,7 @@
   --muted: #9a98a0;
   --accent: #c8a24a;
   --led-on: #ff3b2f;
-  --led-off: #2b0d0d;
+  --led-off: #1f0b0b;
   --lamp-on: #ffd25a;
   --lamp-off: #3a3320;
   --key: #26262e;
@@ -112,7 +112,8 @@ html, body {
   border-radius: 10px;
 }
 .led { height: 84px; width: auto; }
-.seg { fill: var(--led-on); opacity: 0; filter: drop-shadow(0 0 3px var(--led-on)); }
+.seg-off { fill: var(--led-off); }
+.seg { fill: var(--led-on); opacity: 0; filter: drop-shadow(0 0 4px var(--led-on)); }
 
 /* keypad */
 .keypad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }

@@ -32,6 +32,7 @@ describe('tower view (DOM)', () => {
     view.update(m, 1000);
     const segs = root.querySelectorAll<SVGPolygonElement>('.seg');
     expect(segs.length).toBe(14);
+    expect(root.querySelectorAll('.seg-off').length).toBe(14);
     expect(Array.from(segs).every((s) => Number(s.style.opacity) > 0.5)).toBe(true); // "88": all segments lit
     expect(root.querySelectorAll('.lamp.on').length).toBe(1);
     expect(root.querySelector('.lamp.on')).toBe(root.querySelectorAll('.lamp')[0]);

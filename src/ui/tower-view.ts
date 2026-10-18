@@ -88,6 +88,10 @@ export class TowerView {
       svg.setAttribute('class', 'led');
       svg.setAttribute('aria-hidden', 'true');
       for (let bit = 0; bit < 7; bit++) {
+        const ghost = document.createElementNS(SVG_NS, 'polygon'); // the unlit segment, faintly visible
+        ghost.setAttribute('points', SEGMENT_POINTS[bit]);
+        ghost.setAttribute('class', 'seg-off');
+        svg.appendChild(ghost);
         const poly = document.createElementNS(SVG_NS, 'polygon');
         poly.setAttribute('points', SEGMENT_POINTS[bit]);
         poly.setAttribute('class', 'seg');
@@ -139,8 +143,10 @@ export class TowerView {
       m.display.litSegments(d, cycle); // integrates brightness up to "now"
       const b = m.display.brightness[d];
       for (let bit = 0; bit < 7; bit++) {
-        // a steadily multiplexed digit sits near 50% duty; scale so it reads fully lit
-        this.segments[d][bit].style.opacity = String(Math.min(1, b[bit] * 2));
+        // a steadily multiplexed digit sits near 50% duty; scale so it reads fully lit, and
+        // sharpen so the brief fade at the edges of a flash looks like an LED, not a dim bulb
+        const level = Math.min(1, b[bit] * 2.6);
+        this.segments[d][bit].style.opacity = level < 0.1 ? '0' : String(level);
       }
     }
 
