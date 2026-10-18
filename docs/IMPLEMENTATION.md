@@ -13,7 +13,7 @@ Turns `PLAN.md` into ordered, verifiable work items. Each milestone ends with a 
 
 ## M0 — Tooling baseline
 - `npm install`; confirm `npm test` / `npm run dev` / `tsc` run on the scaffold (add `vite.config.ts`, `index.html`, `src/main.ts` stub, vitest config).
-- `tools/gen-rom-map.ts`: parse `darktower.lst` into `test/fixtures/rom-map.json` (`{addr, opcode, mnemonic, label}[]`) plus the absolute↔chapter/page/offset mapping.
+- `tools/gen-rom-map.ts`: parse `darktower.lst` into the git-ignored, local-only `test/fixtures/rom-map.json` (it is a disassembly of the ROM, so it is never committed) (`{addr, opcode, mnemonic, label}[]`) plus the absolute↔chapter/page/offset mapping.
 - Copy `darktower.bin` into git-ignored `roms/`; add `tools/checksum.ts` and record the expected SHA-256 in `assets/SOURCES.md`.
 - **Gate:** scaffold builds; ROM map JSON generated; bin checksum recorded.
 
@@ -53,7 +53,7 @@ Build in this order, each with unit tests:
 - **Gate:** play a full turn sequence in the browser on desktop + phone with silent audio.
 
 ## M4 — Audio + polish
-- **Status: implemented; sound checked by ear by the maintainer against a physical tower (very close, if not identical).** Done: oscillator calibrated to **425 kHz** by matching the ROM's start-of-game tune to `intro.mid` (pitch error 0.14 semitones rms, pace within 3%; locked in by `test/audio.calibration.test.ts`; drum pulse timing re-derived so the ROTDRUM landmark still holds); `SquareRenderer` (pure, tested) + `EdgeClock` (emulated cycles to audio-clock time, 80 ms lead, re-anchors after stalls) behind an AudioWorklet; drum motor loop from `assets/sounds/motor.mp3` keyed to R9; mute, volume (persisted), and a ♪ visual cue that also lights when muted.
+- **Status: implemented; sound checked by ear by the maintainer against a physical tower (very close, if not identical).** Done: oscillator calibrated to **425 kHz** by matching the ROM's start-of-game tune to `intro.mid` (pitch error 0.14 semitones rms, pace within 3%; locked in by `test/audio.calibration.test.ts`; drum pulse timing re-derived so the ROTDRUM landmark still holds); `SquareRenderer` (pure, tested) + `EdgeClock` (emulated cycles to audio-clock time, 80 ms lead, re-anchors after stalls) behind an AudioWorklet; a synthesized drum motor sound (`src/audio/motor.ts`) keyed to R9; mute, volume (persisted), and a ♪ visual cue that also lights when muted.
 - The WAV recordings in `~/repos/DarkTower/sounds/wav` were not usable for pitch: they ring at the speaker's ~2.7 kHz resonance whatever the note. The MIDI transcriptions were.
 - Not done: tune drum animation timing and LED flash rates by eye/ear.
 
@@ -73,3 +73,7 @@ Build in this order, each with unit tests:
 2. **Assets:** copy art/sounds into this repo's `assets/` (private repo) vs reference sibling repos at build time via a script.
 3. **MAME access:** is MAME installed locally to capture golden traces? If not, M1 relies on the `.lst` flow only, with a weaker oracle for status-latch/page-buffer quirks.
 4. **Clock rate:** derive from RC values, or calibrate empirically from WAV pitches (recommended: start from MAME's value, calibrate in M4).
+
+## Release hygiene (licensing prep)
+- The ROM, anything derived from it, third-party art and sampled sounds are kept out of the repository. Art is user-supplied (`docs/ART.md`) with generated placeholders; the motor sound is synthesized.
+- **Before making the repository public:** the git history still contains the earlier ROM-derived fixture and the copied art/motor sample (removed from the tree in this change). Publish from a fresh history (or rewrite it with `git filter-repo`), then add the LICENSE.

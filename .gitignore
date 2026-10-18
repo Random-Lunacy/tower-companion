@@ -4,3 +4,9 @@ roms/*
 !roms/.gitkeep
 *.log
 .DS_Store
+
+# Derived from the ROM disassembly (Hasbro code): generate locally, never commit
+test/fixtures/rom-map.json
+
+# Third-party artwork: users supply their own through the app (docs/ART.md)
+assets/screens/

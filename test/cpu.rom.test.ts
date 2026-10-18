@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { haveRom, makeRig, Rig } from './helpers/rig.ts';
+import { haveListing, haveRom, makeRig, Rig } from './helpers/rig.ts';
 
 const ram = (rig: Rig, x: number, y: number) => rig.cpu.ram[(x << 4) | y];
 
@@ -42,7 +42,7 @@ describe.skipIf(!haveRom)('real ROM', () => {
     expect(rig.cpu.depth).toBe(0);
   });
 
-  it('runs 1M instructions with every taken BR/CALL hitting its listing label and every RETN returning correctly', () => {
+  it.skipIf(!haveListing)('runs 1M instructions with every taken BR/CALL hitting its listing label and every RETN returning correctly', () => {
     // Beyond the ROTDRUM call this stub rig has no drum model; the full-machine version is in machine.scenarios.test.ts.
     const rig = makeRig();
     for (let slice = 0; slice < 200; slice++) {

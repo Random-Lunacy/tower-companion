@@ -2,6 +2,8 @@
 
 import { DarkTower, type MachineState } from '../machine/darktower.ts';
 import type { KeyName } from '../machine/keypad.ts';
+import { showArtDialog } from './art-dialog.ts';
+import { loadArt } from './art-store.ts';
 import { AudioOut } from './audio-out.ts';
 import { Pacer } from './loop.ts';
 import { checkRom, DARKTOWER_SHA256, kvDelete, kvGet, kvSet } from './rom-store.ts';
@@ -107,8 +109,9 @@ function runTower(root: HTMLElement, rom: Uint8Array): void {
   volume.setAttribute('aria-label', 'Volume');
   const pauseBtn = h('button', 'btn', 'Pause');
   const powerBtn = h('button', 'btn', 'Power cycle');
+  const artBtn = h('button', 'btn', 'Artwork');
   const romBtn = h('button', 'btn', 'Change ROM');
-  bar.append(h('span', 'title', 'Dark Tower'), soundCue, muteBtn, volume, pauseBtn, powerBtn, romBtn);
+  bar.append(h('span', 'title', 'Dark Tower'), soundCue, muteBtn, volume, pauseBtn, powerBtn, artBtn, romBtn);
   const stage = h('div', 'stage');
   const toast = h('div', 'toast');
   toast.setAttribute('role', 'status');
@@ -164,6 +167,19 @@ function runTower(root: HTMLElement, rom: Uint8Array): void {
       void audio.resume();
     }
   };
+
+  let artUrls = new Map<string, string>();
+  void loadArt().then((urls) => {
+    artUrls = urls;
+    view.setArt(urls);
+  });
+  artBtn.addEventListener('click', () => {
+    setPaused(true);
+    showArtDialog(root, artUrls, (urls) => {
+      artUrls = urls;
+      view.setArt(urls);
+    });
+  });
 
   pauseBtn.addEventListener('click', () => setPaused(!paused));
   resume.addEventListener('click', () => setPaused(false));

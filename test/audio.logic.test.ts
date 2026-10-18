@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { EdgeClock } from '../src/audio/edge-clock.ts';
+import { createMotorSound } from '../src/audio/motor.ts';
 import { SquareRenderer } from '../src/audio/square.ts';
 
 describe('SquareRenderer', () => {
@@ -77,5 +78,35 @@ describe('EdgeClock', () => {
     c.sync(0, 1.0);
     c.sync(CPS * 2, 1.016);
     expect(c.timeOf(CPS * 2)).toBeCloseTo(1.096);
+  });
+});
+
+describe('motor sound', () => {
+  it('builds a graph of started sources feeding the output node, with no samples', () => {
+    const started: string[] = [];
+    const connected: string[] = [];
+    const node = (kind: string): any => {
+      const n: any = {
+        kind,
+        frequency: { value: 0 }, gain: { value: 0 }, Q: { value: 0 },
+        connect: (to: any) => { connected.push(`${kind}->${to.kind}`); return to; },
+        start: () => started.push(kind),
+        getChannelData: () => new Float32Array(100),
+      };
+      return n;
+    };
+    const ctx: any = {
+      sampleRate: 100,
+      createOscillator: () => node('osc'),
+      createBiquadFilter: () => node('filter'),
+      createGain: () => node('gain'),
+      createBuffer: () => node('buffer'),
+      createBufferSource: () => node('noise'),
+    };
+    const out = node('out');
+    const sources = createMotorSound(ctx, out);
+    expect(sources.length).toBe(4);
+    expect(started.length).toBe(4);
+    expect(connected.filter((c) => c.endsWith('->out')).length).toBe(3); // rumble, whine, noise layers
   });
 });

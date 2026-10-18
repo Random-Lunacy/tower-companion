@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FlowChecker, haveRom } from './helpers/rig.ts';
+import { FlowChecker, haveListing, haveRom } from './helpers/rig.ts';
 import { bootTower, ram, startGame, tapAndWait, waitText } from './helpers/tower.ts';
 
 describe.skipIf(!haveRom)('tower scenarios (real ROM)', () => {
@@ -79,7 +79,7 @@ describe.skipIf(!haveRom)('tower scenarios (real ROM)', () => {
   });
 });
 
-describe.skipIf(!haveRom)('control-flow check across a whole play session', () => {
+describe.skipIf(!haveRom || !haveListing)('control-flow check across a whole play session (needs the local listing map)', () => {
   it('every taken BR/CALL hits its listing label, every RETN returns to its caller, and the stack never over/underflows', () => {
     const m = bootTower({ ram: { seed: 3 } });
     const flow = new FlowChecker();

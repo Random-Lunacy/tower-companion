@@ -4,11 +4,7 @@
 import type { DarkTower } from '../machine/darktower.ts';
 import type { KeyName } from '../machine/keypad.ts';
 import { drumFrame, ALL_FRAMES } from './drum-frames.ts';
-
-const frameUrls = import.meta.glob('../../assets/screens/*.png', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
-function frameUrl(name: string): string {
-  return frameUrls[`../../assets/screens/${name}.png`];
-}
+import { placeholderUrl } from './placeholders.ts';
 
 export const KEY_LAYOUT: ReadonlyArray<{ key: KeyName; label: string; shortcut: string }> = [
   { key: 'yes', label: 'Yes / Buy', shortcut: 'Y' },
@@ -57,6 +53,7 @@ export class TowerView {
   private readonly displayEl: HTMLElement;
   private readonly keyEls = new Map<KeyName, HTMLButtonElement>();
   private lastFrame: string | null | undefined;
+  private art = new Map<string, string>();
   private lastLabel = '';
   private lastLabelAt = 0;
 
@@ -129,8 +126,27 @@ export class TowerView {
     tower.append(window_, this.displayEl, pad);
     root.appendChild(tower);
 
-    // preload so symbol changes never flash
-    for (const name of ALL_FRAMES) new Image().src = frameUrl(name);
+    // a user image that fails to decode falls back to the generated placeholder
+    this.drumImg.addEventListener('error', () => {
+      if (this.lastFrame && this.drumImg.src !== placeholderUrl(this.lastFrame)) this.drumImg.src = placeholderUrl(this.lastFrame);
+    });
+    this.preload();
+  }
+
+  private frameUrl(name: string): string {
+    return this.art.get(name) ?? placeholderUrl(name);
+  }
+
+  /** Preload so symbol changes never flash. */
+  private preload(): void {
+    for (const name of ALL_FRAMES) new Image().src = this.frameUrl(name);
+  }
+
+  /** Use these user-supplied images (frame name -> URL); other frames show placeholders. */
+  setArt(urls: Map<string, string>): void {
+    this.art = urls;
+    this.lastFrame = undefined; // force the current symbol to refresh
+    this.preload();
   }
 
   setPressed(key: KeyName, pressed: boolean): void {
@@ -158,7 +174,7 @@ export class TowerView {
     const frame = drumFrame(m.drum.detent, m.lamps);
     if (frame !== this.lastFrame) {
       this.lastFrame = frame;
-      if (frame) this.drumImg.src = frameUrl(frame);
+      if (frame) this.drumImg.src = this.frameUrl(frame);
       this.drumEl.classList.toggle('lit', frame !== null);
     }
     this.drumEl.classList.toggle('spinning', m.drum.motor);
