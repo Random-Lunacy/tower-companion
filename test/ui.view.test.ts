@@ -41,4 +41,36 @@ describe('tower view (DOM)', () => {
     view.setPressed(key, true);
     expect(root.querySelector('[data-key="yes"]')!.classList.contains('pressed')).toBe(true);
   });
+
+  it('shows the spinning animation only while the motor runs and drum effects are on', () => {
+    const root = document.createElement('div');
+    const view = new TowerView(root, { press() {}, release() {} });
+    const m = new DarkTower(new Uint8Array(4096)); // blank ROM: nothing runs, we just drive the drum
+    const drum = root.querySelector('.drum')!;
+    m.drum.motor = true;
+    view.update(m, 0);
+    expect(drum.classList.contains('spinning')).toBe(true);
+
+    view.setDrumEffects(false);
+    view.update(m, 100);
+    expect(drum.classList.contains('spinning')).toBe(false);
+
+    view.setDrumEffects(true);
+    m.drum.motor = false;
+    view.update(m, 200);
+    expect(drum.classList.contains('spinning')).toBe(false);
+  });
+
+  it('shows the symbol for the lit lamp even with drum effects off', () => {
+    const root = document.createElement('div');
+    const view = new TowerView(root, { press() {}, release() {} });
+    view.setDrumEffects(false);
+    const m = new DarkTower(new Uint8Array(4096));
+    m.drum.detent = 4;
+    m.lamps.update(1 << 7); // upper lamp
+    view.update(m, 0);
+    expect(root.querySelector('.drum')!.classList.contains('lit')).toBe(true);
+    const src = decodeURIComponent(root.querySelector<HTMLImageElement>('.drum-img')!.src);
+    expect(src).toContain('DRAGON'); // position 4, upper ring (placeholder, as no art was supplied)
+  });
 });

@@ -1,6 +1,6 @@
 // Parses darktower.lst into test/fixtures/rom-map.json.
 // Usage: node tools/gen-rom-map.ts [path/to/darktower.lst]
-import { readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 
 export interface RomMapEntry {
@@ -40,6 +40,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const lst = process.argv[2] ?? `${homedir()}/repos/Dark-Tower/darktower.lst`;
   const entries = parseListing(readFileSync(lst, 'latin1'));
   if (entries.length !== 4096) throw new Error(`expected 4096 entries, got ${entries.length}`);
+  mkdirSync('test/fixtures', { recursive: true });
   writeFileSync('test/fixtures/rom-map.json', JSON.stringify(entries) + '\n');
   console.log(`wrote ${entries.length} entries`);
 }

@@ -77,3 +77,6 @@ Build in this order, each with unit tests:
 ## Release hygiene (licensing prep)
 - The ROM, anything derived from it, third-party art and sampled sounds are kept out of the repository. Art is user-supplied (`docs/ART.md`) with generated placeholders; the motor sound is synthesized.
 - **Before making the repository public:** the git history still contains the earlier ROM-derived fixture and the copied art/motor sample (removed from the tree in this change). Publish from a fresh history (or rewrite it with `git filter-repo`), then add the LICENSE.
+
+## Drum effects option
+The spinning animation and motor sound are optional ("Drum effects" in the top bar, remembered per browser, on by default). Turning them off only removes the effects: the ROM still waits for the drum to reach each position, so the picture changes at the same moments as before. (A faster "no-wait" drum would be a separate option.)
