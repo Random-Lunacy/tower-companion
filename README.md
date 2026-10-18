@@ -1,4 +1,6 @@
-# Dark Tower Companion
+# Tower Companion
+
+**An unofficial companion for the 1981 Dark Tower board game, for when the electronic tower has failed.**
 
 A web app (PWA, TypeScript) that stands in for the electronic tower of Milton Bradley's 1981 *Dark Tower* board game, so a physical copy can still be played when the original tower hardware no longer works.
 

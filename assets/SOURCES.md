@@ -1,5 +1,7 @@
 # Sources and what this repository contains
 
+Tower Companion is unofficial companion for the 1981 Dark Tower board game, for when the electronic tower has failed.
+
 This repository contains original code and documentation only. Nothing from Hasbro / Milton Bradley, and nothing generated from their ROM, is committed:
 
 - **ROM** (`darktower.bin`, 4 KB TMS1400 dump): supplied by the user, kept in git-ignored `roms/` for development and in the browser's IndexedDB at run time. Its known-good SHA-256 is `56ac0ec14aebd8ff4fe2895bf846be3a9a21c155d3367970fd141aa4ad7c2955` (verify with `node tools/checksum.ts`). A dump is available from Sean Riddle's TMS1400 page.
