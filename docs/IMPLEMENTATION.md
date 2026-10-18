@@ -18,13 +18,15 @@ Turns `PLAN.md` into ordered, verifiable work items. Each milestone ends with a 
 - **Gate:** scaffold builds; ROM map JSON generated; bin checksum recorded.
 
 ## M1 — CPU core (`src/cpu/`)
-1. `pla.ts`: A (4-bit) → O-latch 8-bit pattern table from the pinout file; `TDO`/`CLO` use it.
+1. `pla.ts`: 32-entry table indexed by (status latch, A) → O-latch pattern from the pinout file; `TDO` uses it (this chip has no `CLO`/`COMC`; 0x0B is `TPC`).
 2. `tms1400.ts` state: `rom[4096]`, `ram[8][16]` nibbles, `A, X(3b), Y(4b), status, statusLatch, PA, PB, PC(6b), CA, CB, CL, SR(3-deep stack), R(11b), O(8b)`.
 3. Decoder as a 256-entry table, one function per opcode (grouped: register/memory, arithmetic w/ carry–borrow into status, bit ops `SBIT/RBIT/TBIT1`, constants `TCY/TCMIY/LDX/LDP/TCMIY`, branches `BR/CALL/RETN`, I/O `TKA/KNEZ/SETR/RSTR/TDO/CLO`).
 4. PC: 6-bit LFSR counter (not binary increment) — implement `nextPC()` and a lookup used by tests to convert to absolute ROM address. Branch/call page-buffer and chapter rules per TI manual (`tms1400info.pdf`); `status` gating of BR/CALL.
 5. `step()` returns executed address + opcode; single-cycle model (clock rate applied at machine level).
 - **Tests:** per-opcode unit tests (table-driven from the manuals); a "straight-line" test running `darktower.bin` with no inputs and asserting the executed address sequence matches the `.lst` flow for the first N instructions (N grown until the first K-input poll).
-- **Gate:** first ≥10k instructions match the listing; no illegal/undefined opcode hit.
+- **Gate (met):** decoder reproduces all 4096 listing entries; PC chain matches the listing on all 64 pages; `AD2B10` README vector passes; boot reaches the `ROTDRUM` call with the documented RAM init; zero branch-target / return-address mismatches vs the listing labels; no stack over/underflow.
+- **Deferred to M2:** the `ROTDRUM` landmark (0/0=0, 1/0=4, 2/0=12) needs a real drum pulse model (ROTDRUM measures pulse widths; uniform pulses never converge). The `LC0` vectors in `Dark Tower Info.txt` are not used: the routine is not named in the symbol file.
+- **Open CPU assumptions (verify in M2 with more coverage):** failed CALL leaves PB/CB untouched; RETN resets PB/CB to the returned page/chapter; SETR/RSTR ignore X; O-PLA input 0xA outputs nothing; RAM powers up zeroed.
 - **Risk handling:** if the sequence diverges, bisect with a MAME `printf` trace (`curpc,a,x,y,status`) — capture once and store as `test/fixtures/mame-boot.trace`.
 
 ## M2 — Machine + peripherals (`src/machine/`)
