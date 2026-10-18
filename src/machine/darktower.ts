@@ -1,0 +1,102 @@
+// The tower: TMS1400 + keypad, display, lamps, speaker and drum wired per the pinout file.
+
+import { Tms1400 } from '../cpu/tms1400.ts';
+import { Speaker } from './audio.ts';
+import { Display } from './display.ts';
+import { Drum, type DrumTiming } from './drum.ts';
+import { Keypad, type KeyName } from './keypad.ts';
+import { Lamps } from './lamps.ts';
+
+/** Oscillator (43k / 56pF RC); one instruction cycle is 6 oscillator periods. To be calibrated against the sounds in M4. */
+export const DEFAULT_OSC_HZ = 350_000;
+
+export interface MachineOptions {
+  oscHz?: number;
+  drum?: Partial<DrumTiming>;
+  /** Power-on RAM contents: all zero, or deterministic noise from this seed (the real chip powers up random). */
+  ram?: 'zero' | { seed: number };
+}
+
+export function defaultDrumTiming(cyclesPerMs: number): DrumTiming {
+  return {
+    shortHigh: Math.round(cyclesPerMs * 130),
+    longHigh: Math.round(cyclesPerMs * 130 * 3),
+    gap: Math.round(cyclesPerMs * 80),
+  };
+}
+
+export class DarkTower {
+  readonly cpu: Tms1400;
+  readonly keypad = new Keypad();
+  readonly display: Display;
+  readonly lamps = new Lamps();
+  readonly speaker = new Speaker();
+  readonly drum: Drum;
+  readonly cyclesPerMs: number;
+
+  constructor(rom: Uint8Array, opts: MachineOptions = {}) {
+    const oscHz = opts.oscHz ?? DEFAULT_OSC_HZ;
+    this.cyclesPerMs = oscHz / 6 / 1000;
+    this.display = new Display(this.cyclesPerMs * 30);
+    this.drum = new Drum({ ...defaultDrumTiming(this.cyclesPerMs), ...opts.drum });
+    this.cpu = new Tms1400(rom);
+    this.cpu.readK = (r) => this.keypad.read(r) | (r & (1 << 8) && this.drum.sensor ? 8 : 0);
+    this.cpu.onOutput = () => this.outputsChanged();
+    this.powerOn(opts.ram ?? 'zero');
+  }
+
+  powerOn(ram: 'zero' | { seed: number } = 'zero'): void {
+    this.cpu.reset();
+    if (ram !== 'zero') {
+      let s = ram.seed >>> 0 || 1;
+      for (let i = 0; i < this.cpu.ram.length; i++) {
+        s = (Math.imul(s, 1664525) + 1013904223) >>> 0; // LCG
+        this.cpu.ram[i] = s >>> 28;
+      }
+    }
+  }
+
+  /** What the two digits currently show (with persistence). */
+  get displayText(): string {
+    return this.display.text(this.cpu.cycles);
+  }
+
+  private outputsChanged(): void {
+    const { cpu } = this;
+    this.display.update(cpu.o, cpu.cycles);
+    this.lamps.update(cpu.r);
+    this.speaker.update(cpu.r, cpu.cycles);
+    this.drum.motor = !!(cpu.r & (1 << 9));
+  }
+
+  step(): void {
+    this.drum.tick();
+    this.cpu.step();
+  }
+
+  runCycles(n: number): void {
+    for (let i = 0; i < n; i++) this.step();
+  }
+
+  runMs(ms: number): void {
+    this.runCycles(Math.round(ms * this.cyclesPerMs));
+  }
+
+  /** Runs until `done()` is true (checked every instruction); returns false if `maxMs` elapsed first. */
+  runUntil(done: () => boolean, maxMs: number): boolean {
+    const limit = this.cpu.cycles + Math.round(maxMs * this.cyclesPerMs);
+    while (this.cpu.cycles < limit) {
+      if (done()) return true;
+      this.step();
+    }
+    return done();
+  }
+
+  /** Press, hold, release, then let the ROM settle. */
+  tap(key: KeyName, holdMs = 100, settleMs = 100): void {
+    this.keypad.press(key);
+    this.runMs(holdMs);
+    this.keypad.release(key);
+    this.runMs(settleMs);
+  }
+}

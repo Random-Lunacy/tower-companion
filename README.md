@@ -7,8 +7,58 @@ Approach: emulate the tower's TMS1400 microcontroller running the original ROM, 
 See [docs/PLAN.md](docs/PLAN.md) for the full project plan.
 
 ## Status
-Initial setup only. Next milestone: a Node CLI that boots the ROM and reproduces the opening sequence (plan phases 0-2).
+- M0 (tooling), M1 (TMS1400 CPU core) and M2 (peripherals + headless harness) are done: the real ROM boots, homes the drum, and plays through level/player selection and a first turn. Next: M3, the browser UI.
+- See [docs/IMPLEMENTATION.md](docs/IMPLEMENTATION.md) for the milestone map.
+
+## Getting started
+
+### Prerequisites
+- Node.js 22.18 or newer (the tools in `tools/` are TypeScript files run directly with `node`, which relies on built-in type stripping; developed on Node 26).
+- npm.
+
+### Setup
+```sh
+npm install
+```
+
+The tests that run the real ROM need your own copy of `darktower.bin` (4096 bytes). It is not committed. Put it at `roms/darktower.bin` (git-ignored) and verify it:
+
+```sh
+cp /path/to/darktower.bin roms/darktower.bin
+node tools/checksum.ts          # prints the SHA-256 and OK if it matches the known-good dump
+```
+
+The expected SHA-256 and the sources of all assets are in [assets/SOURCES.md](assets/SOURCES.md). Without the ROM, the ROM-dependent tests are skipped (the other tests still run).
+
+### Test
+```sh
+npm test                        # run the whole suite once (vitest)
+npx vitest                      # watch mode
+npx vitest run test/cpu.ops.test.ts   # a single file
+npx tsc                         # type-check only (no output files)
+```
+
+### Headless harness
+Boot the ROM and drive it from the command line (needs `roms/darktower.bin`):
+```sh
+node tools/cli.ts "until -- 3000" "tap yes" "until L1 30000" "run 300" "tap no" "until L2" "state"
+```
+Commands: `run <ms>`, `tap <key> [holdMs]`, `press|release <key>`, `until <display text> [maxMs]` (the ROM needs ~300 ms after a prompt appears before it scans keys, so `run 300` before tapping), `ram <file>`, `state`. Keys: yes haggle tomb darktower repeat bazaar move frontier no clear sanctuary inventory. Add `--seed N` for random power-on RAM.
+
+### Run and build
+```sh
+npm run dev                     # Vite dev server (currently just a placeholder page)
+npm run build                   # type-check, then bundle to dist/
+```
+
+### Regenerate the ROM map
+`test/fixtures/rom-map.json` is generated from the assembler listing `darktower.lst` in the Dark-Tower disassembly repo and is committed. To regenerate it:
+
+```sh
+node tools/gen-rom-map.ts /path/to/Dark-Tower/darktower.lst
+```
+The path defaults to `~/repos/Dark-Tower/darktower.lst`.
 
 ## Layout
 - `src/cpu` TMS1400 core · `src/machine` peripherals · `src/ui` browser UI · `src/rules` future rules engine
-- `test` unit/trace/scenario tests · `tools` helper scripts · `assets` art and sound · `roms` local ROM (git-ignored)
+- `test` unit/trace/scenario tests (`test/helpers/rig.ts` is the ROM test rig) · `tools` helper scripts · `assets` art and sound · `roms` local ROM (git-ignored) · `docs` plan and implementation map
