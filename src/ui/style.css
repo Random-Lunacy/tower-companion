@@ -44,7 +44,8 @@ html, body {
   gap: 8px;
   padding: 12px 0;
 }
-.bar .title { flex: 1; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
+.bar { flex-wrap: wrap; }
+.bar .title { flex: 1; min-width: 7em; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
 
 .btn {
   font: inherit;
@@ -181,3 +182,10 @@ html, body {
   .drum.spinning::after { animation: none; }
   .drum-img, .lamp, .toast { transition: none; }
 }
+
+/* sound controls */
+.btn.icon { padding: 6px 10px; font-size: 18px; line-height: 1; }
+.volume { width: 84px; accent-color: var(--accent); }
+.sound-cue { color: var(--muted); opacity: 0.25; transition: opacity 80ms, color 80ms; font-size: 18px; width: 1em; text-align: center; }
+.sound-cue.on { opacity: 1; color: var(--lamp-on); }
+@media (prefers-reduced-motion: reduce) { .sound-cue { transition: none; } }

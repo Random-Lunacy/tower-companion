@@ -7,11 +7,12 @@ Approach: emulate the tower's TMS1400 microcontroller running the original ROM, 
 See [docs/PLAN.md](docs/PLAN.md) for the full project plan.
 
 ## Status
-Playable in the browser with your own ROM, silently. What works today:
+Playable in the browser with your own ROM. What works today:
 
 - **Emulator:** the TMS1400 core runs the original ROM; keypad, two multiplexed LED digits, three lamps and the rotating drum are modelled (milestones M0–M2).
 - **Browser UI (M3):** tower view with drum window and symbols, LED digits, lamps and the 12-button keypad (touch, mouse and keyboard); ROM loader (checked by SHA-256, kept in your browser only); pause; automatic saved games. Checked by hand in a desktop browser: boot, level/player selection, Inventory (warriors, food, gold with the right lamps and drum symbols), Power cycle, and several Move turns (nothing happens, lost, Dragon).
-- **Not yet:** sound (M4), offline/installable PWA and a deployed site (M5), a rules engine without the ROM, and the hardware replacement idea. The Frontier, Sanctuary, Bazaar and Tomb keys, saved-game resume, and the phone layouts have not been checked by hand.
+- **Sound (M4):** the tower's beeps and tunes are synthesized from the ROM's own speaker output (an AudioWorklet square wave), with the drum motor loop played while it turns, a mute button and volume slider, and a ♪ cue that lights when sound plays even if muted. The clock rate (425 kHz) was calibrated by matching the ROM's start-of-game tune to the notes transcribed from the original recording, and sounds very close to a physical tower.
+- **Not yet:** offline/installable PWA and a deployed site (M5), a rules engine without the ROM, and the hardware replacement idea. The manual test checklist from the M3 pull request was completed before merging.
 
 See [docs/IMPLEMENTATION.md](docs/IMPLEMENTATION.md) for the milestone map.
 
@@ -58,8 +59,8 @@ npm run build                   # type-check, then bundle to dist/
 
 ### Using the app
 1. Open the dev server URL and choose your `darktower.bin` (checked by SHA-256, kept only in this browser's IndexedDB).
-2. Press a key at the flashing `--` to start. The drum window shows the symbol for the lit lamp; the lamps and LEDs behave like the real tower. There is no sound yet (M4).
-3. Keyboard shortcuts: **Y** Yes/Buy, **N** No/End, **R** Repeat, **H** Haggle, **B** Bazaar, **C** Clear, **T** Tomb/Ruin, **M** Move, **S** Sanctuary/Citadel, **D** Dark Tower, **F** Frontier, **I** Inventory, **Esc** pause. Buttons also work by touch.
+2. Press a key at the flashing `--` to start. The drum window shows the symbol for the lit lamp; the lamps and LEDs behave like the real tower. Sound starts after your first click or key press (browsers require it).
+3. Keyboard shortcuts: **Y** Yes/Buy, **N** No/End, **R** Repeat, **H** Haggle, **B** Bazaar, **C** Clear, **T** Tomb/Ruin, **M** Move, **S** Sanctuary/Citadel, **D** Dark Tower, **F** Frontier, **I** Inventory, **Esc** pause. Buttons also work by touch. Mute and volume are at the top and are remembered.
 4. The game is saved automatically (every few seconds, on pause, and when the tab is hidden) and resumed on the next visit. **Power cycle** starts over; **Change ROM** forgets the ROM and the save.
 
 ### Regenerate the ROM map
