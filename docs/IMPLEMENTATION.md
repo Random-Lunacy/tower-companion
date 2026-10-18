@@ -57,10 +57,10 @@ Build in this order, each with unit tests:
 - The WAV recordings in `~/repos/DarkTower/sounds/wav` were not usable for pitch: they ring at the speaker's ~2.7 kHz resonance whatever the note. The MIDI transcriptions were.
 - Not done: tune drum animation timing and LED flash rates by eye/ear.
 
-## M5 — PWA + release
-- Manifest, service worker (precache app shell + assets; ROM stays user-supplied), install docs, in-app rules link.
-- Static deploy (GitHub Pages), README "how to play with a physical board".
-- Manual full-game test against `darktowerrules.pdf` (Dark Tower win with 3 keys).
+## M5 — PWA
+- **Status: implemented locally (no public deploy, by decision while the repo is private); install and offline behaviour not yet checked in a real browser.** Done: `public/manifest.webmanifest` and original icons (`tools/gen-icons.ts`, no Hasbro artwork; 192/512, maskable, Apple touch); a hand-written service worker (`src/pwa/sw.template.js`) filled in at build time by a small Vite plugin in `vite.config.ts` (precache list of the built files, version = hash of their contents); update banner (the new version waits until you press Reload, then the page reloads into it); relative `base: './'` so it works from any path; safe-area padding for installed iOS. The worker is unit-tested against fake browser APIs (`test/pwa.sw.test.ts`).
+- Nothing from the game is cached by the worker: the ROM, art and saves are in IndexedDB and are never fetched.
+- Not done: the deploy workflow and hosting (held until the repo is public and licensing questions are settled), an in-app link to the rules PDF (the scan is 24 MB and Hasbro's; link out rather than bundle).
 
 ## Cross-cutting
 - **Testing layers:** unit (opcodes) → listing trace → MAME trace → scenarios. CI via `npm test` + `tsc --noEmit`.

@@ -33,7 +33,7 @@ html, body {
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 0 16px 24px;
+  padding: env(safe-area-inset-top) max(16px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
 }
 
 .bar {
@@ -200,3 +200,11 @@ html, body {
 .actions { display: flex; gap: 8px; justify-content: space-between; margin-top: 16px; }
 details { margin-top: 12px; }
 summary { cursor: pointer; color: var(--accent); }
+
+/* update available */
+.update-banner {
+  position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: 20;
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: center;
+  width: max-content; max-width: calc(100vw - 24px);
+  background: var(--panel); border: 1px solid var(--accent); border-radius: 12px; padding: 10px 14px; font-size: 14px;
+}

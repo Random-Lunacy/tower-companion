@@ -14,7 +14,8 @@ Playable in the browser with your own ROM. What works today:
 - **Emulator:** the TMS1400 core runs the original ROM; keypad, two multiplexed LED digits, three lamps and the rotating drum are modelled (milestones M0–M2).
 - **Browser UI (M3):** tower view with drum window and symbols, LED digits, lamps and the 12-button keypad (touch, mouse and keyboard); ROM loader (checked by SHA-256, kept in your browser only); pause; automatic saved games. Checked by hand in a desktop browser: boot, level/player selection, Inventory (warriors, food, gold with the right lamps and drum symbols), Power cycle, and several Move turns (nothing happens, lost, Dragon).
 - **Sound (M4):** the tower's beeps and tunes are synthesized from the ROM's own speaker output (an AudioWorklet square wave), with a synthesized drum motor sound and a spinning animation while it turns (switch these off with **Drum effects** and the drum no longer animates, makes noise or makes you wait: the picture changes straight away), a mute button and volume slider, and a ♪ cue that lights when sound plays even if muted. The clock rate (425 kHz) was calibrated by matching the ROM's start-of-game tune to the notes transcribed from the original recording, and sounds very close to a physical tower.
-- **Not yet:** offline/installable PWA and a deployed site (M5), a rules engine without the ROM, and the hardware replacement idea. The manual test checklist from the M3 pull request was completed before merging.
+- **Installable and offline (M5):** a web manifest, original icons and a service worker that caches the app itself, so it can be installed on a phone or desktop and opened without a network. Updates wait for you to press Reload, so a new version never swaps out under a game in progress. The ROM, your artwork and saved games live in your browser's IndexedDB; the service worker never fetches or caches them.
+- **Not yet:** a deployed site, a rules engine without the ROM, and the hardware replacement idea. The manual test checklist from the M3 pull request was completed before merging.
 
 See [docs/IMPLEMENTATION.md](docs/IMPLEMENTATION.md) for the milestone map.
 
@@ -59,6 +60,14 @@ npm run dev                     # Vite dev server: open the printed URL, then pi
 npm run build                   # type-check, then bundle to dist/
 ```
 
+### Try the installable build
+```sh
+npm run build && npm run preview     # serves dist/ at http://localhost:4173
+```
+Service workers and installing work on `localhost` (and on any HTTPS address), not on plain `http://` LAN addresses. In Chrome or Edge: open the page, check DevTools → Application → Manifest and Service Workers, then use the install button in the address bar. To check offline use, tick "Offline" in DevTools → Network and reload. To test an update, change something, rebuild and reload: a "A new version is available" banner appears.
+
+To try installing on a phone while the project is private you need HTTPS. A private tunnel to your own machine works, for example [Tailscale Serve](https://tailscale.com/kb/1242/tailscale-serve) (`tailscale serve --bg 4173`), which gives an `https://<machine>.<tailnet>.ts.net` address reachable only from your own devices. The build uses relative URLs, so it also works from a sub-folder on any static host.
+
 ### Using the app
 1. Open the dev server URL and choose your `darktower.bin` (checked by SHA-256, kept only in this browser's IndexedDB).
 2. Press a key at the flashing `--` to start. The drum window shows the symbol for the lit lamp (a generated placeholder until you add your own artwork, see [docs/ART.md](docs/ART.md)); the lamps and LEDs behave like the real tower. Sound starts after your first click or key press (browsers require it).
@@ -75,7 +84,7 @@ The path defaults to `~/repos/Dark-Tower/darktower.lst`. Everything else (includ
 
 ## Layout
 - `src/cpu` TMS1400 core · `src/machine` peripherals · `src/ui` browser UI (vanilla TypeScript, no framework) · `src/rules` future rules engine
-- `test` unit/trace/scenario tests (`test/helpers/rig.ts` is the ROM test rig) · `tools` helper scripts · `assets` provenance notes (no third-party files) · `roms` local ROM (git-ignored) · `docs` plan and implementation map
+- `test` unit/trace/scenario tests (`test/helpers/rig.ts` is the ROM test rig) · `tools` helper scripts (including `gen-icons.ts`, which draws the app icons) · `assets` provenance notes (no third-party files) · `roms` local ROM (git-ignored) · `docs` plan and implementation map
 
 ## License and ownership
 The original code and documentation in this repository are released under the [MIT License](LICENSE).
