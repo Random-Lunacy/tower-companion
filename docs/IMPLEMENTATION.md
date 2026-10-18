@@ -44,6 +44,7 @@ Build in this order, each with unit tests:
 - **Gate (first milestone from PLAN):** CLI boots the real ROM, takes keys, and reaches the player-count prompt with correct digits and a settled drum.
 
 ## M3 — Browser UI (`src/ui/`)
+- **Status: implemented; core path checked by hand in a desktop browser** (boot, setup prompts, Inventory with lamps and drum symbols, Power cycle, Move turns incl. nothing/lost/Dragon outcomes). Not yet checked by hand: saved-game resume, Pause/Change ROM, phone layouts, location keys. Done: tower view, frame loop with pacing cap, ROM loader + IndexedDB, saved games, pause, keyboard/touch input. Not done: responsive polish after real-device testing, drum rotation animation beyond a simple stripe overlay (M4). LED digits are SVG and buttons are HTML because the art repo's digit/button PNGs are Apple CgBI files that browsers can't decode. Art copied: `assets/screens/` (22 frames).
 - `tower-view`: layout from the real unit; drum window maps `(position, ring)` → `assets` frame (build `assets/drum-map.json` from the 27 screen images); 2× 7-seg SVG with brief afterglow; 3 lamps; 12 buttons with pointer + keyboard bindings.
 - Main loop: `requestAnimationFrame` drives `runMs(dt)` with a cap to avoid catch-up spirals; pause on `visibilitychange`.
 - ROM loader: file picker → SHA-256 check → IndexedDB; blocking onboarding screen when no ROM.

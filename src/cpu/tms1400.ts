@@ -17,6 +17,15 @@ export const REV2 = [0, 2, 1, 3];
 
 const STACK_LEVELS = 3;
 
+/** Everything except the ROM; plain JSON-friendly data. */
+export interface CpuState {
+  a: number; x: number; y: number; status: number; statusLatch: number;
+  pc: number; pa: number; pb: number; ca: number; cb: number; r: number; o: number;
+  ram: number[];
+  stack: { pc: number[]; pa: number[]; ca: number[]; sp: number; depth: number };
+  cycles: number;
+}
+
 export class Tms1400 {
   readonly rom = new Uint8Array(4096);
   readonly ram = new Uint8Array(128); // index (x << 4) | y
@@ -72,6 +81,25 @@ export class Tms1400 {
     this.sp = this.depth = 0;
     this.stackOverflows = this.stackUnderflows = 0;
     this.cycles = 0;
+  }
+
+  saveState(): CpuState {
+    return {
+      a: this.a, x: this.x, y: this.y, status: this.status, statusLatch: this.statusLatch,
+      pc: this.pc, pa: this.pa, pb: this.pb, ca: this.ca, cb: this.cb, r: this.r, o: this.o,
+      ram: Array.from(this.ram),
+      stack: { pc: Array.from(this.stPc), pa: Array.from(this.stPa), ca: Array.from(this.stCa), sp: this.sp, depth: this.depth },
+      cycles: this.cycles,
+    };
+  }
+
+  restoreState(s: CpuState): void {
+    this.a = s.a; this.x = s.x; this.y = s.y; this.status = s.status; this.statusLatch = s.statusLatch;
+    this.pc = s.pc; this.pa = s.pa; this.pb = s.pb; this.ca = s.ca; this.cb = s.cb; this.r = s.r; this.o = s.o;
+    this.ram.set(s.ram);
+    this.stPc.set(s.stack.pc); this.stPa.set(s.stack.pa); this.stCa.set(s.stack.ca);
+    this.sp = s.stack.sp; this.depth = s.stack.depth;
+    this.cycles = s.cycles;
   }
 
   /** Absolute ROM address of the next instruction. */

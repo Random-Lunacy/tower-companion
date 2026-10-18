@@ -1,9 +1,9 @@
 // The tower: TMS1400 + keypad, display, lamps, speaker and drum wired per the pinout file.
 
-import { Tms1400 } from '../cpu/tms1400.ts';
+import { Tms1400, type CpuState } from '../cpu/tms1400.ts';
 import { Speaker } from './audio.ts';
 import { Display } from './display.ts';
-import { Drum, type DrumTiming } from './drum.ts';
+import { Drum, type DrumState, type DrumTiming } from './drum.ts';
 import { Keypad, type KeyName } from './keypad.ts';
 import { Lamps } from './lamps.ts';
 
@@ -15,6 +15,12 @@ export interface MachineOptions {
   drum?: Partial<DrumTiming>;
   /** Power-on RAM contents: all zero, or deterministic noise from this seed (the real chip powers up random). */
   ram?: 'zero' | { seed: number };
+}
+
+export interface MachineState {
+  version: 1;
+  cpu: CpuState;
+  drum: DrumState;
 }
 
 export function defaultDrumTiming(cyclesPerMs: number): DrumTiming {
@@ -47,6 +53,12 @@ export class DarkTower {
 
   powerOn(ram: 'zero' | { seed: number } = 'zero'): void {
     this.cpu.reset();
+    // the outputs all drop with the chip: digits and lamps go dark, the motor stops, the speaker falls silent
+    this.keypad.releaseAll();
+    this.display.reset();
+    this.speaker.update(0, 0);
+    this.speaker.drain();
+    this.outputsChanged();
     if (ram !== 'zero') {
       let s = ram.seed >>> 0 || 1;
       for (let i = 0; i < this.cpu.ram.length; i++) {
@@ -59,6 +71,20 @@ export class DarkTower {
   /** What the two digits currently show (with persistence). */
   get displayText(): string {
     return this.display.text(this.cpu.cycles);
+  }
+
+  /** Serializable snapshot (the display's persistence and the speaker log are not part of it). */
+  saveState(): MachineState {
+    return { version: 1, cpu: this.cpu.saveState(), drum: this.drum.saveState() };
+  }
+
+  restoreState(s: MachineState): void {
+    if (s.version !== 1) throw new Error(`unsupported snapshot version ${s.version}`);
+    this.cpu.restoreState(s.cpu);
+    this.drum.restoreState(s.drum);
+    this.keypad.releaseAll();
+    this.speaker.drain();
+    this.outputsChanged();
   }
 
   private outputsChanged(): void {
