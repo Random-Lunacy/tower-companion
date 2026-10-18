@@ -74,3 +74,8 @@ The path defaults to `~/repos/Dark-Tower/darktower.lst`. Everything else (includ
 ## Layout
 - `src/cpu` TMS1400 core · `src/machine` peripherals · `src/ui` browser UI (vanilla TypeScript, no framework) · `src/rules` future rules engine
 - `test` unit/trace/scenario tests (`test/helpers/rig.ts` is the ROM test rig) · `tools` helper scripts · `assets` provenance notes (no third-party files) · `roms` local ROM (git-ignored) · `docs` plan and implementation map
+
+## License and ownership
+The original code and documentation in this repository are released under the [MIT License](LICENSE).
+
+*Dark Tower* is a game by Milton Bradley, now owned by Hasbro. **All copyrights and trademarks in the game remain with their holder, Hasbro**: the game's name, rules, tower ROM and its program, artwork, sounds and music. None of that is included here, and the MIT license does not cover or grant any rights in it. You supply your own ROM (and, optionally, images from your own copy of the game). This is an unofficial fan project made as an homage to the game, to let people with a copy whose electronic tower has failed keep playing; it is not affiliated with or endorsed by Hasbro. See [assets/SOURCES.md](assets/SOURCES.md) for exactly what the repository contains.

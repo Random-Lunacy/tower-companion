@@ -8,4 +8,6 @@ This repository contains original code and documentation only. Nothing from Hasb
 - **Sound**: nothing is sampled. The tower's beeps and tunes are synthesized from the ROM's speaker output, and the drum motor sound is generated in code (`src/audio/motor.ts`). Recordings and MIDI transcriptions of the original sounds in the `DarkTower` repo were used only to calibrate the clock rate (`test/audio.calibration.test.ts`) and are not included.
 - **Reference material** used while building the emulator: the TI TMS1000 series data manual and the TMS1400 information sheet (documentation only; no code was copied from MAME or other emulators).
 
+The code in this repository is MIT licensed (see `LICENSE`); that license does not cover the ROM, the game's artwork, sounds or name. All copyrights and trademarks in the game remain with Hasbro.
+
 "Dark Tower" is a trademark of Hasbro. This is an unofficial fan project and is not affiliated with or endorsed by Hasbro.
