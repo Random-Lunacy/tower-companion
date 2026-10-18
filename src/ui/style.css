@@ -1,0 +1,182 @@
+:root {
+  color-scheme: dark;
+  --bg: #0d0d10;
+  --panel: #1b1b21;
+  --panel-edge: #2c2c35;
+  --text: #e8e6e1;
+  --muted: #9a98a0;
+  --accent: #c8a24a;
+  --led-on: #ff3b2f;
+  --led-off: #2b0d0d;
+  --lamp-on: #ffd25a;
+  --lamp-off: #3a3320;
+  --key: #26262e;
+  --key-edge: #3b3b47;
+  --key-down: #4a3f1c;
+  --error: #ff7a70;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  min-height: 100%;
+  background: var(--bg);
+  color: var(--text);
+  font: 16px/1.4 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  -webkit-tap-highlight-color: transparent;
+}
+
+#app {
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0 16px 24px;
+}
+
+.bar {
+  width: 100%;
+  max-width: 460px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 0;
+}
+.bar .title { flex: 1; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
+
+.btn {
+  font: inherit;
+  font-size: 14px;
+  color: var(--text);
+  background: var(--panel);
+  border: 1px solid var(--panel-edge);
+  border-radius: 8px;
+  padding: 8px 12px;
+  min-height: 40px;
+  cursor: pointer;
+}
+.btn:hover { border-color: var(--accent); }
+.btn:focus-visible, .key:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.btn.big { font-size: 18px; padding: 12px 28px; }
+
+.stage { width: 100%; max-width: 460px; }
+
+.tower {
+  display: grid;
+  gap: 16px;
+  padding: 16px;
+  background: linear-gradient(180deg, #23232b, #15151a);
+  border: 1px solid var(--panel-edge);
+  border-radius: 20px;
+}
+
+/* drum window with its three lamps */
+.window { display: flex; gap: 12px; align-items: stretch; }
+.lamps { display: flex; flex-direction: column; justify-content: space-around; padding: 4px 0; }
+.lamp {
+  width: 14px; height: 14px; border-radius: 50%;
+  background: var(--lamp-off);
+  border: 1px solid #000;
+  transition: background 60ms, box-shadow 60ms;
+}
+.lamp.on { background: var(--lamp-on); box-shadow: 0 0 10px 2px var(--lamp-on); }
+
+.drum {
+  position: relative;
+  flex: 1;
+  aspect-ratio: 150 / 105;
+  background: #050506;
+  border: 3px solid #000;
+  border-radius: 10px;
+  overflow: hidden;
+}
+.drum-img { width: 100%; height: 100%; object-fit: cover; display: block; opacity: 0; transition: opacity 80ms; image-rendering: auto; }
+.drum.lit .drum-img { opacity: 1; }
+.drum-shade { position: absolute; inset: 0; pointer-events: none; box-shadow: inset 0 0 24px rgba(0, 0, 0, 0.7); }
+.drum.spinning::after {
+  content: '';
+  position: absolute; inset: 0;
+  background: repeating-linear-gradient(180deg, rgba(255,255,255,0.10) 0 10px, rgba(0,0,0,0) 10px 22px);
+  animation: spin 0.25s linear infinite;
+}
+@keyframes spin { from { background-position-y: 0; } to { background-position-y: 22px; } }
+
+/* LED digits */
+.leds {
+  display: flex; justify-content: center; gap: 18px;
+  padding: 14px;
+  background: #080506;
+  border: 3px solid #000;
+  border-radius: 10px;
+}
+.led { height: 84px; width: auto; }
+.seg { fill: var(--led-on); opacity: 0; filter: drop-shadow(0 0 3px var(--led-on)); }
+
+/* keypad */
+.keypad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.key {
+  position: relative;
+  font: inherit;
+  color: var(--text);
+  background: var(--key);
+  border: 1px solid var(--key-edge);
+  border-bottom-width: 4px;
+  border-radius: 10px;
+  min-height: 64px;
+  padding: 8px 6px;
+  display: flex; align-items: center; justify-content: center; text-align: center;
+  touch-action: manipulation;
+  user-select: none; -webkit-user-select: none;
+  cursor: pointer;
+}
+.key-label { font-size: 14px; font-weight: 600; line-height: 1.2; }
+.key-hint {
+  position: absolute; top: 4px; right: 6px;
+  font: 11px/1 ui-monospace, monospace; color: var(--muted);
+}
+.key.pressed, .key:active { background: var(--key-down); border-bottom-width: 1px; transform: translateY(3px); }
+@media (hover: none) { .key-hint { display: none; } }
+
+/* overlays */
+.card { max-width: 480px; margin: auto; padding: 24px 0; }
+.card h1 { color: var(--accent); font-size: 24px; margin: 0 0 12px; }
+.file-pick {
+  display: block; margin-top: 16px; padding: 28px 16px; text-align: center; cursor: pointer;
+  border: 2px dashed var(--key-edge); border-radius: 12px; color: var(--accent); font-weight: 600;
+}
+.file-pick:hover, .file-pick:focus-within { border-color: var(--accent); }
+.file-pick input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.error { color: var(--error); min-height: 1.4em; }
+
+.overlay {
+  position: fixed; inset: 0; z-index: 10;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px;
+  background: rgba(8, 8, 10, 0.82);
+  font-size: 22px;
+}
+.overlay[hidden] { display: none; }
+
+.toast {
+  position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%);
+  background: var(--panel); border: 1px solid var(--panel-edge); border-radius: 999px;
+  padding: 8px 16px; font-size: 14px; opacity: 0; pointer-events: none; transition: opacity 200ms;
+}
+.toast.show { opacity: 1; }
+
+/* phone/tablet in landscape: drum + LEDs on the left, keypad on the right */
+@media (orientation: landscape) and (max-height: 560px) {
+  #app { padding: 0 12px 12px; }
+  .bar, .stage { max-width: 900px; }
+  .tower { grid-template-columns: 1fr 1fr; align-items: center; }
+  .window, .leds { grid-column: 1; }
+  .keypad { grid-column: 2; grid-row: 1 / span 2; }
+  .key { min-height: 52px; }
+  .led { height: 64px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .drum.spinning::after { animation: none; }
+  .drum-img, .lamp, .toast { transition: none; }
+}

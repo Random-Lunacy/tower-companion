@@ -8,3 +8,6 @@ All of the below are Milton Bradley / Hasbro IP or derived from it; they are for
 
 ## ROM checksum
 `darktower.bin` SHA-256: `56ac0ec14aebd8ff4fe2895bf846be3a9a21c155d3367970fd141aa4ad7c2955` (verify with `node tools/checksum.ts`).
+
+## Copied into this repo
+- `assets/screens/*.png` (22 drum symbol frames, 150x105): copied from `~/repos/DarkTower/images/screens/png`. The digit and button PNGs in that repo are Apple "CgBI" PNGs that browsers cannot decode, so the UI draws the LED digits (SVG) and buttons (HTML/CSS) itself.

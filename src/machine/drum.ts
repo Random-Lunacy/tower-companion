@@ -15,6 +15,10 @@ export interface DrumTiming {
 
 export const DETENTS = 8;
 
+export interface DrumState {
+  motor: boolean; detent: number; sensor: boolean; remaining: number;
+}
+
 export class Drum {
   motor = false;
   /** Index (0 = home, 1-7) of the current or most recent pulse. */
@@ -43,5 +47,16 @@ export class Drum {
       this.sensor = true;
       this.remaining = this.detent === 0 ? this.timing.longHigh : this.timing.shortHigh;
     }
+  }
+
+  saveState(): DrumState {
+    return { motor: this.motor, detent: this.detent, sensor: this.sensor, remaining: this.remaining };
+  }
+
+  restoreState(s: DrumState): void {
+    this.motor = s.motor;
+    this.detent = s.detent;
+    this.sensor = s.sensor;
+    this.remaining = s.remaining;
   }
 }
