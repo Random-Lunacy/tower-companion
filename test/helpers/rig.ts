@@ -33,6 +33,33 @@ export function run(prog: number[], init?: (c: Tms1400) => void): Tms1400 {
   return cpu;
 }
 
+/** Checks every taken BR/CALL against the listing label and every RETN against the matching CALL. */
+export class FlowChecker {
+  readonly mismatches: string[] = [];
+  notTakenCalls = 0;
+  readonly visited = new Set<number>();
+  private readonly shadow: number[] = [];
+
+  /** Executes one instruction on `cpu` and checks it. */
+  step(cpu: Tms1400, doStep: () => void = () => cpu.step()): void {
+    const addr = cpu.address;
+    const op = cpu.rom[addr];
+    const taken = cpu.status === 1;
+    this.visited.add(addr);
+    doStep();
+    if (op >= 0x80 && taken) {
+      const want = labelAddr.get(romMap[addr].text.split(/\s+/)[1]);
+      if (want !== cpu.address)
+        this.mismatches.push(`${addr.toString(16)}: ${romMap[addr].text} -> ${cpu.address.toString(16)} (label ${want?.toString(16)})`);
+      if (op >= 0xc0) this.shadow.push((addr & ~63) | NEXT_PC[addr & 63]);
+    } else if (op >= 0xc0) this.notTakenCalls++;
+    if (op === 0x0f) {
+      const want = this.shadow.pop();
+      if (want !== cpu.address) this.mismatches.push(`${addr.toString(16)}: retn -> ${cpu.address.toString(16)}, expected ${want?.toString(16)}`);
+    }
+  }
+}
+
 export interface Rig {
   cpu: Tms1400;
   held: Set<string>;
@@ -47,7 +74,8 @@ export interface Rig {
 export function makeRig(): Rig {
   const cpu = new Tms1400(new Uint8Array(readFileSync(ROM_PATH)));
   const held = new Set<string>();
-  const rig: Rig = { cpu, held, sensorPeriod: 150, mismatches: [], notTakenCalls: 0, run };
+  const checker = new FlowChecker();
+  const rig: Rig = { cpu, held, sensorPeriod: 150, mismatches: checker.mismatches, notTakenCalls: 0, run };
   let sensor = 0;
   let sensorTimer = 0;
 
@@ -61,8 +89,6 @@ export function makeRig(): Rig {
     return k;
   };
 
-  const shadow: number[] = [];
-
   function run(n: number, breakAt?: number): boolean {
     for (let i = 0; i < n; i++) {
       if (cpu.address === breakAt) return true;
@@ -70,21 +96,8 @@ export function makeRig(): Rig {
         sensor ^= 1;
         sensorTimer = 0;
       }
-      const addr = cpu.address;
-      const op = cpu.rom[addr];
-      const taken = cpu.status === 1;
-      cpu.step();
-      if (op >= 0x80 && taken) {
-        const label = romMap[addr].text.split(/\s+/)[1];
-        const want = labelAddr.get(label);
-        if (want !== cpu.address)
-          rig.mismatches.push(`${addr.toString(16)}: ${romMap[addr].text} -> ${cpu.address.toString(16)} (label ${want?.toString(16)})`);
-        if (op >= 0xc0) shadow.push((addr & ~63) | NEXT_PC[addr & 63]);
-      } else if (op >= 0xc0) rig.notTakenCalls++;
-      if (op === 0x0f) {
-        const want = shadow.pop();
-        if (want !== cpu.address) rig.mismatches.push(`${addr.toString(16)}: retn -> ${cpu.address.toString(16)}, expected ${want?.toString(16)}`);
-      }
+      checker.step(cpu);
+      rig.notTakenCalls = checker.notTakenCalls;
     }
     return cpu.address === breakAt;
   }

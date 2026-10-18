@@ -43,7 +43,7 @@ describe.skipIf(!haveRom)('real ROM', () => {
   });
 
   it('runs 1M instructions with every taken BR/CALL hitting its listing label and every RETN returning correctly', () => {
-    // Beyond the ROTDRUM call the ROM waits for drum pulses; a faithful drum model arrives in M2.
+    // Beyond the ROTDRUM call this stub rig has no drum model; the full-machine version is in machine.scenarios.test.ts.
     const rig = makeRig();
     for (let slice = 0; slice < 200; slice++) {
       rig.held.clear();

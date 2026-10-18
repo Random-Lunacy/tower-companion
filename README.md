@@ -7,7 +7,7 @@ Approach: emulate the tower's TMS1400 microcontroller running the original ROM, 
 See [docs/PLAN.md](docs/PLAN.md) for the full project plan.
 
 ## Status
-- M0 (tooling) and M1 (TMS1400 CPU core) are done. Next: M2, the machine peripherals and a headless harness that boots the ROM.
+- M0 (tooling), M1 (TMS1400 CPU core) and M2 (peripherals + headless harness) are done: the real ROM boots, homes the drum, and plays through level/player selection and a first turn. Next: M3, the browser UI.
 - See [docs/IMPLEMENTATION.md](docs/IMPLEMENTATION.md) for the milestone map.
 
 ## Getting started
@@ -37,6 +37,13 @@ npx vitest                      # watch mode
 npx vitest run test/cpu.ops.test.ts   # a single file
 npx tsc                         # type-check only (no output files)
 ```
+
+### Headless harness
+Boot the ROM and drive it from the command line (needs `roms/darktower.bin`):
+```sh
+node tools/cli.ts "until -- 3000" "tap yes" "until L1 30000" "tap no" "until L2" "state"
+```
+Commands: `run <ms>`, `tap <key> [holdMs]`, `press|release <key>`, `until <display text> [maxMs]`, `ram <file>`, `state`. Keys: yes haggle tomb darktower repeat bazaar move frontier no clear sanctuary inventory. Add `--seed N` for random power-on RAM.
 
 ### Run and build
 ```sh

@@ -40,6 +40,7 @@ Build in this order, each with unit tests:
 7. `tools/cli.ts`: headless harness — script of `{t, key}` → prints digits, lamps, drum, R10 edge count.
 - **Scenario tests (`test/scenarios/`):** power-on intro; player/level select; Move to a result; Frontier/Sanctuary/Bazaar/Tomb entry. Assertions on LED text + drum frame.
 - **RNG:** expose `seed` mode (fixed free-running-counter phase) for deterministic tests; real mode uses wall-clock key timing.
+- **Status: done.** Drum model: 1 long home pulse + 7 short pulses per revolution, motor-gated; short pulse 130 ms is tuned so ROTDRUM ends with 0/0=0, 1/0=4, 2/0=12 (the listing landmark). Display uses decaying per-segment brightness for persistence. Oscillator assumed 350 kHz (instruction = 6 clocks), to be calibrated in M4.
 - **Gate (first milestone from PLAN):** CLI boots the real ROM, takes keys, and reaches the player-count prompt with correct digits and a settled drum.
 
 ## M3 — Browser UI (`src/ui/`)
