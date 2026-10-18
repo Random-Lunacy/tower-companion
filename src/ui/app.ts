@@ -11,6 +11,8 @@ import { checkRom, DARKTOWER_SHA256, kvDelete, kvGet, kvSet } from './rom-store.
 import { KEY_LAYOUT, TowerView } from './tower-view.ts';
 
 const SAVE_INTERVAL_MS = 5000;
+/** With drum effects off, emulated time runs this many times faster while the drum motor turns. */
+const DRUM_SKIP_BOOST = 30;
 const SHORTCUTS = new Map<string, KeyName>(KEY_LAYOUT.map((k) => [k.shortcut.toLowerCase(), k.key]));
 
 interface SavedGame {
@@ -90,7 +92,7 @@ function runTower(root: HTMLElement, rom: Uint8Array): void {
   volume.step = '0.05';
   volume.setAttribute('aria-label', 'Volume');
   const fxBtn = h('button', 'btn');
-  fxBtn.title = 'The drum’s spinning animation and motor sound. Off: the picture just changes.';
+  fxBtn.title = 'The drum’s spinning animation, motor sound and wait. Off: the picture changes straight away.';
   const pauseBtn = h('button', 'btn', 'Pause');
   const powerBtn = h('button', 'btn', 'Power cycle');
   const artBtn = h('button', 'btn', 'Artwork');
@@ -254,8 +256,10 @@ function runTower(root: HTMLElement, rom: Uint8Array): void {
   const frame = (now: number) => {
     if (!root.isConnected) return void clearInterval(saveTimer); // app was replaced (e.g. ROM changed)
     if (!paused) {
-      const startCycle = machine.cpu.cycles;
-      machine.runMs(pacer.advance(now));
+      const startCycle = machine.wallCycles;
+      const ms = pacer.advance(now);
+      if (sound.drumEffects) machine.runMs(ms);
+      else machine.runMsSkippingDrum(ms, DRUM_SKIP_BOOST);
       dirty = true;
       const edges = machine.speaker.drain();
       audio.push(edges, startCycle);

@@ -142,3 +142,97 @@ describe.skipIf(!haveRom)('power-on display', () => {
     expect(new Set([0, 37, 120, 333].map(outcome)).size).toBeGreaterThan(1);
   });
 });
+
+describe.skipIf(!haveRom)('skipping the drum wait', () => {
+  const BOOST = 30;
+
+  /** Budget (ms of real time) spent until `text` shows, running with or without the skip. */
+  function budgetUntil(m: ReturnType<typeof bootTower>, text: string, skip: boolean): number {
+    let spent = 0;
+    while (m.displayText !== text && spent < 60000) {
+      if (skip) m.runMsSkippingDrum(5, BOOST);
+      else m.runMs(5);
+      spent += 5;
+    }
+    expect(m.displayText).toBe(text);
+    return spent;
+  }
+
+  it('homes the drum in a fraction of the real time, with exactly the ROM state a normal run reaches', () => {
+    const slow = bootTower();
+    const fast = bootTower();
+    for (const m of [slow, fast]) {
+      m.runMs(500);
+      m.tap('yes', 120, 50);
+    }
+    const slowBudget = budgetUntil(slow, '88', false);
+    const fastBudget = budgetUntil(fast, '88', true);
+    expect(fastBudget).toBeLessThan(slowBudget * 0.5);
+    // the ROM's drum bookkeeping is the same as in the normal run (listing landmark: 0, 4, 12)
+    for (const m of [slow, fast]) expect([ram(m, 0, 0), ram(m, 1, 0), ram(m, 2, 0)]).toEqual([0, 4, 12]);
+    expect(fast.drum.detent).toBe(0);
+  });
+
+  it('is the same machine, only faster: equal emulated cycles give equal state', () => {
+    const fast = bootTower();
+    fast.runMs(500);
+    fast.tap('yes', 120, 50);
+    fast.runMsSkippingDrum(1500, BOOST);
+    const cycles = fast.cpu.cycles;
+
+    const slow = bootTower();
+    slow.runMs(500);
+    slow.tap('yes', 120, 50);
+    slow.runCycles(cycles - slow.cpu.cycles);
+    expect(slow.cpu.saveState()).toEqual(fast.cpu.saveState());
+    expect(slow.drum.saveState()).toEqual(fast.drum.saveState());
+    expect(fast.wallCycles).toBeLessThan(fast.cpu.cycles); // wall time ran slower than emulated time
+  });
+
+  it('keeps speaker timestamps on the real clock, so the beeps keep their pitch', () => {
+    const periodOf = (skip: boolean) => {
+      const m = bootTower();
+      m.runMs(500);
+      m.tap('yes', 120, 50);
+      m.speaker.drain();
+      const rises: number[] = [];
+      for (let t = 0; t < 4000; t += 5) {
+        if (skip) m.runMsSkippingDrum(5, BOOST);
+        else m.runMs(5);
+        for (const e of m.speaker.drain()) if (e.level === 1) rises.push(e.cycle);
+      }
+      const diffs = rises.slice(1).map((c, i) => c - rises[i]).filter((d) => d < m.cyclesPerMs * 5);
+      return diffs.reduce((a, b) => a + b, 0) / diffs.length;
+    };
+    expect(periodOf(true) / periodOf(false)).toBeCloseTo(1, 2);
+  });
+
+  it('plays through level selection and a turn when the wait is skipped', () => {
+    const m = bootTower();
+    const wait = (text: string) => {
+      let spent = 0;
+      while (m.displayText !== text) {
+        if (spent > 60000) throw new Error(`timed out waiting for "${text}", display "${m.displayText}"`);
+        m.runMsSkippingDrum(5, BOOST);
+        spent += 5;
+      }
+    };
+    const tapSkip = (key: 'yes' | 'no' | 'move' | 'inventory') => {
+      m.runMsSkippingDrum(300, BOOST);
+      m.keypad.press(key);
+      m.runMsSkippingDrum(120, BOOST);
+      m.keypad.release(key);
+      m.runMsSkippingDrum(50, BOOST);
+    };
+    m.runMsSkippingDrum(500, BOOST);
+    tapSkip('yes');
+    wait('L1');
+    tapSkip('yes');
+    wait('P1');
+    tapSkip('yes');
+    wait(' 1');
+    tapSkip('inventory');
+    wait('10');
+    expect([m.lamps.text, m.drum.detent]).toEqual(['U--', 1]);
+  });
+});
