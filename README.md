@@ -41,9 +41,9 @@ npx tsc                         # type-check only (no output files)
 ### Headless harness
 Boot the ROM and drive it from the command line (needs `roms/darktower.bin`):
 ```sh
-node tools/cli.ts "until -- 3000" "tap yes" "until L1 30000" "tap no" "until L2" "state"
+node tools/cli.ts "until -- 3000" "tap yes" "until L1 30000" "run 300" "tap no" "until L2" "state"
 ```
-Commands: `run <ms>`, `tap <key> [holdMs]`, `press|release <key>`, `until <display text> [maxMs]`, `ram <file>`, `state`. Keys: yes haggle tomb darktower repeat bazaar move frontier no clear sanctuary inventory. Add `--seed N` for random power-on RAM.
+Commands: `run <ms>`, `tap <key> [holdMs]`, `press|release <key>`, `until <display text> [maxMs]` (the ROM needs ~300 ms after a prompt appears before it scans keys, so `run 300` before tapping), `ram <file>`, `state`. Keys: yes haggle tomb darktower repeat bazaar move frontier no clear sanctuary inventory. Add `--seed N` for random power-on RAM.
 
 ### Run and build
 ```sh
