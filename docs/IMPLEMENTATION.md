@@ -1,0 +1,71 @@
+# Implementation Map
+
+Turns `PLAN.md` into ordered, verifiable work items. Each milestone ends with a gate that must pass before moving on. Phases 5 (rules engine) and 7 (hardware) are out of scope here until M1–M5 ship.
+
+## Key facts from the source repos (drive the design)
+
+- ROM is 4 KB, 8-bit words; `darktower.lst` gives address ↔ opcode ↔ source for every instruction (5,458-line `.asm`). This is the primary oracle for the CPU.
+- Opcode table (`Instructions.txt`) is standard TMS1000/1100 family, validated against the die PLA. Output PLA (A → segments) is documented in the pinout file.
+- Pin map: R0–R2 keypad columns, R4 75494 enable, R5–R7 lamps, R8 rotation sensor (shares K8), R9 motor, R10 speaker; O0–O6 segments, O7 digit select; K1/K2/K4/K8 key rows.
+- Keypad matrix (col/row) is in the pinout file; the PROMPT routine returns key codes 0–11 in Y (Yes, Haggle, Tomb, Dark Tower, Repeat, Bazaar, Move, Frontier, No, Clear, Sanctuary, Inventory).
+- Drum: 7 positions × 3 rings (`Dark Tower Info.txt`); position/ring live in RAM and are driven by `ROTDRUM` using sensor pulses.
+- Display is multiplexed (O7 selects digit, R4 gates it); `6/12` bit 3 tracks the selected digit.
+
+## M0 — Tooling baseline
+- `npm install`; confirm `npm test` / `npm run dev` / `tsc` run on the scaffold (add `vite.config.ts`, `index.html`, `src/main.ts` stub, vitest config).
+- `tools/gen-rom-map.ts`: parse `darktower.lst` into `test/fixtures/rom-map.json` (`{addr, opcode, mnemonic, label}[]`) plus the absolute↔chapter/page/offset mapping.
+- Copy `darktower.bin` into git-ignored `roms/`; add `tools/checksum.ts` and record the expected SHA-256 in `assets/SOURCES.md`.
+- **Gate:** scaffold builds; ROM map JSON generated; bin checksum recorded.
+
+## M1 — CPU core (`src/cpu/`)
+1. `pla.ts`: A (4-bit) → O-latch 8-bit pattern table from the pinout file; `TDO`/`CLO` use it.
+2. `tms1400.ts` state: `rom[4096]`, `ram[8][16]` nibbles, `A, X(3b), Y(4b), status, statusLatch, PA, PB, PC(6b), CA, CB, CL, SR(3-deep stack), R(11b), O(8b)`.
+3. Decoder as a 256-entry table, one function per opcode (grouped: register/memory, arithmetic w/ carry–borrow into status, bit ops `SBIT/RBIT/TBIT1`, constants `TCY/TCMIY/LDX/LDP/TCMIY`, branches `BR/CALL/RETN`, I/O `TKA/KNEZ/SETR/RSTR/TDO/CLO`).
+4. PC: 6-bit LFSR counter (not binary increment) — implement `nextPC()` and a lookup used by tests to convert to absolute ROM address. Branch/call page-buffer and chapter rules per TI manual (`tms1400info.pdf`); `status` gating of BR/CALL.
+5. `step()` returns executed address + opcode; single-cycle model (clock rate applied at machine level).
+- **Tests:** per-opcode unit tests (table-driven from the manuals); a "straight-line" test running `darktower.bin` with no inputs and asserting the executed address sequence matches the `.lst` flow for the first N instructions (N grown until the first K-input poll).
+- **Gate:** first ≥10k instructions match the listing; no illegal/undefined opcode hit.
+- **Risk handling:** if the sequence diverges, bisect with a MAME `printf` trace (`curpc,a,x,y,status`) — capture once and store as `test/fixtures/mame-boot.trace`.
+
+## M2 — Machine + peripherals (`src/machine/`)
+Build in this order, each with unit tests:
+1. `keypad.ts`: `press(key)/release(key)`; given current R0–R2 outputs, produce K1/2/4/8. Includes R8/K8 sensor OR-ing.
+2. `display.ts`: sample O/R4 each cycle, accumulate per-digit on-time → stable 2-digit value + blank/flash state (persistence filter over ~a frame of cycles).
+3. `lamps.ts`: R5–R7 → 3 booleans (with same persistence).
+4. `drum.ts`: state machine — motor R9 on → advance position every *T* cycles, toggle sensor per mechanical detent; expose `(position 0–?, ring)`. Reverse-engineer *T* and detent geometry from `ROTDRUM` in the asm, validate with MAME's `mbdtower` driver.
+5. `audio.ts` (data only here): record `{cycle, R10}` edge log; Web Audio comes in M4.
+6. `darktower.ts`: owns CPU + peripherals, `runCycles(n)`, `runMs(ms)` using oscillator rate derived from 43 kΩ / 56 pF (verify against MAME; tune from WAV pitches in M4), `snapshot()/restore()`.
+7. `tools/cli.ts`: headless harness — script of `{t, key}` → prints digits, lamps, drum, R10 edge count.
+- **Scenario tests (`test/scenarios/`):** power-on intro; player/level select; Move to a result; Frontier/Sanctuary/Bazaar/Tomb entry. Assertions on LED text + drum frame.
+- **RNG:** expose `seed` mode (fixed free-running-counter phase) for deterministic tests; real mode uses wall-clock key timing.
+- **Gate (first milestone from PLAN):** CLI boots the real ROM, takes keys, and reaches the player-count prompt with correct digits and a settled drum.
+
+## M3 — Browser UI (`src/ui/`)
+- `tower-view`: layout from the real unit; drum window maps `(position, ring)` → `assets` frame (build `assets/drum-map.json` from the 27 screen images); 2× 7-seg SVG with brief afterglow; 3 lamps; 12 buttons with pointer + keyboard bindings.
+- Main loop: `requestAnimationFrame` drives `runMs(dt)` with a cap to avoid catch-up spirals; pause on `visibilitychange`.
+- ROM loader: file picker → SHA-256 check → IndexedDB; blocking onboarding screen when no ROM.
+- Save/restore: `snapshot()` to IndexedDB on pause/unload; "Resume game" on launch.
+- Responsive layouts (phone portrait, tablet landscape); haptics on press.
+- **Gate:** play a full turn sequence in the browser on desktop + phone with silent audio.
+
+## M4 — Audio + polish
+- AudioWorklet fed with R10 edge timestamps → square wave; clock-rate calibration against `sounds/wav` (pitch compare using `midi2csv` notes).
+- Separate drum motor SFX (`rotate`/`motor` mp3) keyed to R9; mute/volume; visual sound cues + reduced-motion option.
+- Tune drum animation, flash rates.
+
+## M5 — PWA + release
+- Manifest, service worker (precache app shell + assets; ROM stays user-supplied), install docs, in-app rules link.
+- Static deploy (GitHub Pages), README "how to play with a physical board".
+- Manual full-game test against `darktowerrules.pdf` (Dark Tower win with 3 keys).
+
+## Cross-cutting
+- **Testing layers:** unit (opcodes) → listing trace → MAME trace → scenarios. CI via `npm test` + `tsc --noEmit`.
+- **Determinism:** CPU/machine have no wall-clock or `Math.random` dependency; time is injected.
+- **Performance:** TMS1400 is ~hundreds of kHz; a tight typed-array loop in TS is ample. Avoid per-step allocations.
+- **Licensing:** ROM/art/sound never committed to a public remote; keep `assets/` provenance in `SOURCES.md`.
+
+## Open decisions
+1. **UI layer:** vanilla TS (recommended; UI is tiny) vs Preact/Svelte.
+2. **Assets:** copy art/sounds into this repo's `assets/` (private repo) vs reference sibling repos at build time via a script.
+3. **MAME access:** is MAME installed locally to capture golden traces? If not, M1 relies on the `.lst` flow only, with a weaker oracle for status-latch/page-buffer quirks.
+4. **Clock rate:** derive from RC values, or calibrate empirically from WAV pitches (recommended: start from MAME's value, calibrate in M4).
