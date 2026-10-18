@@ -11,3 +11,4 @@ All of the below are Milton Bradley / Hasbro IP or derived from it; they are for
 
 ## Copied into this repo
 - `assets/screens/*.png` (22 drum symbol frames, 150x105): copied from `~/repos/DarkTower/images/screens/png`. The digit and button PNGs in that repo are Apple "CgBI" PNGs that browsers cannot decode, so the UI draws the LED digits (SVG) and buttons (HTML/CSS) itself.
+- `assets/sounds/motor.mp3`: drum motor loop, from `~/repos/DarkTower/sounds/mp3/motor.mp3`. The tower's beeps and tunes are not sampled: they are synthesized from the ROM's speaker output. The recordings in that repo (`sounds/wav`, `midi2csv`) were used only to calibrate the clock rate (see `test/audio.calibration.test.ts`).

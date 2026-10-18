@@ -2,6 +2,7 @@
 
 import { DarkTower, type MachineState } from '../machine/darktower.ts';
 import type { KeyName } from '../machine/keypad.ts';
+import { AudioOut } from './audio-out.ts';
 import { Pacer } from './loop.ts';
 import { checkRom, DARKTOWER_SHA256, kvDelete, kvGet, kvSet } from './rom-store.ts';
 import { KEY_LAYOUT, TowerView } from './tower-view.ts';
@@ -12,6 +13,25 @@ const SHORTCUTS = new Map<string, KeyName>(KEY_LAYOUT.map((k) => [k.shortcut.toL
 interface SavedGame {
   sha: string;
   state: MachineState;
+}
+
+const SETTINGS_KEY = 'dark-tower-companion.sound';
+
+function loadSoundSettings(): { volume: number; muted: boolean } {
+  try {
+    const s = JSON.parse(localStorage.getItem(SETTINGS_KEY) ?? '{}');
+    return { volume: typeof s.volume === 'number' ? Math.min(1, Math.max(0, s.volume)) : 0.6, muted: s.muted === true };
+  } catch {
+    return { volume: 0.6, muted: false };
+  }
+}
+
+function saveSoundSettings(volume: number, muted: boolean): void {
+  try {
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify({ volume, muted }));
+  } catch {
+    /* storage unavailable: settings last for this session only */
+  }
 }
 
 function h<K extends keyof HTMLElementTagNameMap>(tag: K, className?: string, text?: string): HTMLElementTagNameMap[K] {
@@ -69,14 +89,26 @@ function runTower(root: HTMLElement, rom: Uint8Array): void {
   // stray "0" for seconds before the "--" prompt. The game's randomness comes from key timing.
   const machine = new DarkTower(rom);
   const pacer = new Pacer();
+  const audio = new AudioOut(machine.cyclesPerMs * 1000);
   let paused = false;
   let dirty = false;
+  let soundUntil = 0;
 
   const bar = h('header', 'bar');
+  const soundCue = h('span', 'sound-cue', '♪');
+  soundCue.title = 'Sound is playing';
+  soundCue.setAttribute('aria-hidden', 'true');
+  const muteBtn = h('button', 'btn icon');
+  const volume = h('input', 'volume');
+  volume.type = 'range';
+  volume.min = '0';
+  volume.max = '1';
+  volume.step = '0.05';
+  volume.setAttribute('aria-label', 'Volume');
   const pauseBtn = h('button', 'btn', 'Pause');
   const powerBtn = h('button', 'btn', 'Power cycle');
   const romBtn = h('button', 'btn', 'Change ROM');
-  bar.append(h('span', 'title', 'Dark Tower'), pauseBtn, powerBtn, romBtn);
+  bar.append(h('span', 'title', 'Dark Tower'), soundCue, muteBtn, volume, pauseBtn, powerBtn, romBtn);
   const stage = h('div', 'stage');
   const toast = h('div', 'toast');
   toast.setAttribute('role', 'status');
@@ -126,7 +158,11 @@ function runTower(root: HTMLElement, rom: Uint8Array): void {
       machine.keypad.releaseAll();
       for (const { key } of KEY_LAYOUT) view.setPressed(key, false);
       void save();
-    } else pacer.reset();
+      void audio.suspend();
+    } else {
+      pacer.reset();
+      void audio.resume();
+    }
   };
 
   pauseBtn.addEventListener('click', () => setPaused(!paused));
@@ -134,6 +170,7 @@ function runTower(root: HTMLElement, rom: Uint8Array): void {
   powerBtn.addEventListener('click', () => {
     if (!confirm('Power-cycle the tower? The current game will be lost.')) return;
     machine.powerOn();
+    audio.setMotor(false);
     void kvDelete('save');
     dirty = false;
     say('Tower powered on');
@@ -143,6 +180,32 @@ function runTower(root: HTMLElement, rom: Uint8Array): void {
     await Promise.all([kvDelete('rom'), kvDelete('save')]);
     await startApp(root);
   });
+
+  // sound: browsers only allow audio after a user gesture, so start on the first one
+  const sound = loadSoundSettings();
+  const showSound = () => {
+    muteBtn.textContent = sound.muted ? '🔇' : '🔊';
+    muteBtn.setAttribute('aria-label', sound.muted ? 'Unmute' : 'Mute');
+    muteBtn.setAttribute('aria-pressed', String(sound.muted));
+    volume.value = String(sound.volume);
+    audio.setMuted(sound.muted);
+    audio.setVolume(sound.volume);
+  };
+  showSound();
+  muteBtn.addEventListener('click', () => {
+    sound.muted = !sound.muted;
+    showSound();
+    saveSoundSettings(sound.volume, sound.muted);
+  });
+  volume.addEventListener('input', () => {
+    sound.volume = Number(volume.value);
+    if (sound.volume > 0) sound.muted = false;
+    showSound();
+    saveSoundSettings(sound.volume, sound.muted);
+  });
+  const startAudio = () => void audio.start();
+  window.addEventListener('pointerdown', startAudio, { once: true, capture: true });
+  window.addEventListener('keydown', startAudio, { once: true, capture: true });
 
   // physical keyboard
   window.addEventListener('keydown', (e) => {
@@ -182,9 +245,15 @@ function runTower(root: HTMLElement, rom: Uint8Array): void {
   const frame = (now: number) => {
     if (!root.isConnected) return void clearInterval(saveTimer); // app was replaced (e.g. ROM changed)
     if (!paused) {
+      const startCycle = machine.cpu.cycles;
       machine.runMs(pacer.advance(now));
       dirty = true;
+      const edges = machine.speaker.drain();
+      audio.push(edges, startCycle);
+      audio.setMotor(machine.drum.motor);
+      if (edges.length > 0) soundUntil = now + 150;
     }
+    soundCue.classList.toggle('on', now < soundUntil);
     view.update(machine, now);
     requestAnimationFrame(frame);
   };

@@ -7,8 +7,12 @@ import { Drum, type DrumState, type DrumTiming } from './drum.ts';
 import { Keypad, type KeyName } from './keypad.ts';
 import { Lamps } from './lamps.ts';
 
-/** Oscillator (43k / 56pF RC); one instruction cycle is 6 oscillator periods. To be calibrated against the sounds in M4. */
-export const DEFAULT_OSC_HZ = 350_000;
+/**
+ * Oscillator (43k / 56pF RC); one instruction cycle is 6 oscillator periods. Calibrated in M4 by
+ * matching the pitches of the ROM's start-of-game tune to the notes transcribed in intro.mid:
+ * best fit 425-430 kHz (rms error 0.14 semitones); the note timing alone suggests ~412 kHz.
+ */
+export const DEFAULT_OSC_HZ = 425_000;
 
 export interface MachineOptions {
   oscHz?: number;
@@ -25,9 +29,11 @@ export interface MachineState {
 
 export function defaultDrumTiming(cyclesPerMs: number): DrumTiming {
   return {
-    shortHigh: Math.round(cyclesPerMs * 130),
-    longHigh: Math.round(cyclesPerMs * 130 * 3),
-    gap: Math.round(cyclesPerMs * 80),
+    // 107 ms is the pulse width at which ROTDRUM measures 38 counts (0x26): the listing's
+    // landmark of 0/0=0, 1/0=4, 2/0=12 after homing.
+    shortHigh: Math.round(cyclesPerMs * 107),
+    longHigh: Math.round(cyclesPerMs * 107 * 3),
+    gap: Math.round(cyclesPerMs * 66),
   };
 }
 

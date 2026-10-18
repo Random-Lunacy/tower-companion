@@ -44,7 +44,7 @@ Build in this order, each with unit tests:
 - **Gate (first milestone from PLAN):** CLI boots the real ROM, takes keys, and reaches the player-count prompt with correct digits and a settled drum.
 
 ## M3 — Browser UI (`src/ui/`)
-- **Status: implemented; core path checked by hand in a desktop browser** (boot, setup prompts, Inventory with lamps and drum symbols, Power cycle, Move turns incl. nothing/lost/Dragon outcomes). Not yet checked by hand: saved-game resume, Pause/Change ROM, phone layouts, location keys. Done: tower view, frame loop with pacing cap, ROM loader + IndexedDB, saved games, pause, keyboard/touch input. Not done: responsive polish after real-device testing, drum rotation animation beyond a simple stripe overlay (M4). LED digits are SVG and buttons are HTML because the art repo's digit/button PNGs are Apple CgBI files that browsers can't decode. Art copied: `assets/screens/` (22 frames).
+- **Status: implemented; core path checked by hand in a desktop browser** (boot, setup prompts, Inventory with lamps and drum symbols, Power cycle, Move turns incl. nothing/lost/Dragon outcomes). The remaining manual checklist from the M3 PR (resume, pause, Change ROM, phone layouts, location keys) was completed by the maintainer before merging. Done: tower view, frame loop with pacing cap, ROM loader + IndexedDB, saved games, pause, keyboard/touch input. Not done: responsive polish after real-device testing, drum rotation animation beyond a simple stripe overlay (M4). LED digits are SVG and buttons are HTML because the art repo's digit/button PNGs are Apple CgBI files that browsers can't decode. Art copied: `assets/screens/` (22 frames).
 - `tower-view`: layout from the real unit; drum window maps `(position, ring)` → `assets` frame (build `assets/drum-map.json` from the 27 screen images); 2× 7-seg SVG with brief afterglow; 3 lamps; 12 buttons with pointer + keyboard bindings.
 - Main loop: `requestAnimationFrame` drives `runMs(dt)` with a cap to avoid catch-up spirals; pause on `visibilitychange`.
 - ROM loader: file picker → SHA-256 check → IndexedDB; blocking onboarding screen when no ROM.
@@ -53,9 +53,9 @@ Build in this order, each with unit tests:
 - **Gate:** play a full turn sequence in the browser on desktop + phone with silent audio.
 
 ## M4 — Audio + polish
-- AudioWorklet fed with R10 edge timestamps → square wave; clock-rate calibration against `sounds/wav` (pitch compare using `midi2csv` notes).
-- Separate drum motor SFX (`rotate`/`motor` mp3) keyed to R9; mute/volume; visual sound cues + reduced-motion option.
-- Tune drum animation, flash rates.
+- **Status: implemented; sound not yet verified by ear** (no audio device in the dev environment). Done: oscillator calibrated to **425 kHz** by matching the ROM's start-of-game tune to `intro.mid` (pitch error 0.14 semitones rms, pace within 3%; locked in by `test/audio.calibration.test.ts`; drum pulse timing re-derived so the ROTDRUM landmark still holds); `SquareRenderer` (pure, tested) + `EdgeClock` (emulated cycles to audio-clock time, 80 ms lead, re-anchors after stalls) behind an AudioWorklet; drum motor loop from `assets/sounds/motor.mp3` keyed to R9; mute, volume (persisted), and a ♪ visual cue that also lights when muted.
+- The WAV recordings in `~/repos/DarkTower/sounds/wav` were not usable for pitch: they ring at the speaker's ~2.7 kHz resonance whatever the note. The MIDI transcriptions were.
+- Not done: tune drum animation timing and LED flash rates by eye/ear.
 
 ## M5 — PWA + release
 - Manifest, service worker (precache app shell + assets; ROM stays user-supplied), install docs, in-app rules link.
