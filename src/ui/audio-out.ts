@@ -1,10 +1,10 @@
-// Browser audio: the ROM's speaker output as a synthesized square wave (AudioWorklet), plus the drum
-// motor loop. Everything degrades to silence if Web Audio or AudioWorklet isn't available.
+// Browser audio: the ROM's speaker output as a synthesized square wave (AudioWorklet), plus a
+// synthesized drum motor sound. Everything degrades to silence if Web Audio or AudioWorklet isn't available.
 
 import { EdgeClock } from '../audio/edge-clock.ts';
+import { createMotorSound } from '../audio/motor.ts';
 import type { SpeakerEdge } from '../machine/audio.ts';
 import workletUrl from '../audio/speaker-worklet.ts?worker&url';
-import motorUrl from '../../assets/sounds/motor.mp3?url';
 
 export class AudioOut {
   private ctx: AudioContext | null = null;
@@ -50,17 +50,7 @@ export class AudioOut {
     this.applyVolume();
     await ctx.resume();
 
-    // the motor loop is optional: failure to load it must not silence the speaker
-    try {
-      const data = await (await fetch(motorUrl)).arrayBuffer();
-      const src = ctx.createBufferSource();
-      src.buffer = await ctx.decodeAudioData(data);
-      src.loop = true;
-      src.connect(motorGain);
-      src.start();
-    } catch {
-      /* no motor sound */
-    }
+    createMotorSound(ctx, motorGain);
     this.setMotor(this.motorOn);
   }
 

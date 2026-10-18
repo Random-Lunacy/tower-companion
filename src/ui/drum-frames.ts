@@ -26,3 +26,24 @@ export function drumFrame(position: number, lamps: { upper: boolean; middle: boo
 }
 
 export const ALL_FRAMES: string[] = Object.values(FRAMES).flat();
+
+export interface FrameInfo {
+  name: string;
+  title: string;
+  position: number;
+  ring: Ring;
+}
+
+const TITLES: Record<string, string> = {
+  warrior: 'Warrior', food: 'Food', beast: 'Beast', scout: 'Scout', healer: 'Healer', gold: 'Gold',
+  goldkey: 'Gold Key', silverkey: 'Silver Key', brasskey: 'Brass Key', dragon: 'Dragon', sword: 'Sword',
+  pegasus: 'Pegasus', wizard: 'Wizard', bazaar: 'Bazaar', keymissing: 'Key Missing', victory: 'Victory',
+  warriors: 'Warriors', brigands: 'Brigands', cursed: 'Cursed', lost: 'Lost', plague: 'Plague',
+};
+
+const RINGS: Ring[] = ['upper', 'middle', 'lower'];
+
+/** Every symbol the drum can show, with where it lives on the drum. */
+export const FRAME_INFO: FrameInfo[] = Object.entries(FRAMES).flatMap(([position, names]) =>
+  names.map((name, i) => ({ name, title: TITLES[name], position: Number(position), ring: RINGS[i] })),
+);

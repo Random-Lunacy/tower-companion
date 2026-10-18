@@ -1,14 +1,13 @@
-# Asset and ROM sources
+# Sources and what this repository contains
 
-All of the below are Milton Bradley / Hasbro IP or derived from it; they are for local development and not committed (ROM) or pending a licensing decision (art/sound).
+This repository contains original code and documentation only. Nothing from Hasbro / Milton Bradley, and nothing generated from their ROM, is committed:
 
-- ROM (`darktower.bin`, 4 KB TMS1400 dump): `~/repos/Dark-Tower/darktower.bin`, originally from Sean Riddle's TMS1400 page. Copy to `roms/` (git-ignored).
-- Disassembly, RAM map, pinout, PLA docs: `~/repos/Dark-Tower`
-- Drum screens, digits, buttons, heralds, rules PDF, sound effects (wav/mp3/midi): `~/repos/DarkTower` (`images/`, `sounds/`, `doc/`)
+- **ROM** (`darktower.bin`, 4 KB TMS1400 dump): supplied by the user, kept in git-ignored `roms/` for development and in the browser's IndexedDB at run time. Its known-good SHA-256 is `56ac0ec14aebd8ff4fe2895bf846be3a9a21c155d3367970fd141aa4ad7c2955` (verify with `node tools/checksum.ts`). A dump is available from Sean Riddle's TMS1400 page.
+- **Disassembly listing** (`darktower.lst`, community work in the `Dark-Tower` repo): used locally to cross-check the CPU emulator. The map generated from it (`test/fixtures/rom-map.json`) is git-ignored.
+- **Drum artwork**: not included; players add images of their own game's symbols in the app (see `docs/ART.md`). Without them the app shows generated placeholders (`src/ui/placeholders.ts`).
+- **Sound**: nothing is sampled. The tower's beeps and tunes are synthesized from the ROM's speaker output, and the drum motor sound is generated in code (`src/audio/motor.ts`). Recordings and MIDI transcriptions of the original sounds in the `DarkTower` repo were used only to calibrate the clock rate (`test/audio.calibration.test.ts`) and are not included.
+- **Reference material** used while building the emulator: the TI TMS1000 series data manual and the TMS1400 information sheet (documentation only; no code was copied from MAME or other emulators).
 
-## ROM checksum
-`darktower.bin` SHA-256: `56ac0ec14aebd8ff4fe2895bf846be3a9a21c155d3367970fd141aa4ad7c2955` (verify with `node tools/checksum.ts`).
+The code in this repository is MIT licensed (see `LICENSE`); that license does not cover the ROM, the game's artwork, sounds or name. All copyrights and trademarks in the game remain with Hasbro.
 
-## Copied into this repo
-- `assets/screens/*.png` (22 drum symbol frames, 150x105): copied from `~/repos/DarkTower/images/screens/png`. The digit and button PNGs in that repo are Apple "CgBI" PNGs that browsers cannot decode, so the UI draws the LED digits (SVG) and buttons (HTML/CSS) itself.
-- `assets/sounds/motor.mp3`: drum motor loop, from `~/repos/DarkTower/sounds/mp3/motor.mp3`. The tower's beeps and tunes are not sampled: they are synthesized from the ROM's speaker output. The recordings in that repo (`sounds/wav`, `midi2csv`) were used only to calibrate the clock rate (see `test/audio.calibration.test.ts`).
+"Dark Tower" is a trademark of Hasbro. This is an unofficial fan project and is not affiliated with or endorsed by Hasbro.

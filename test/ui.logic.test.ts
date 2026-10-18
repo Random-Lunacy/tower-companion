@@ -1,13 +1,14 @@
 import { webcrypto } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { ALL_FRAMES, drumFrame } from '../src/ui/drum-frames.ts';
+import { ALL_FRAMES, drumFrame, FRAME_INFO } from '../src/ui/drum-frames.ts';
+import { loadArt, matchFrame, storeArt } from '../src/ui/art-store.ts';
+import { placeholderSvg, placeholderUrl } from '../src/ui/placeholders.ts';
 import { MAX_FRAME_MS, Pacer } from '../src/ui/loop.ts';
 import { checkRom, kvGet, kvSet, sha256Hex } from '../src/ui/rom-store.ts';
 import { haveRom } from './helpers/rig.ts';
 import { bootTower, startGame } from './helpers/tower.ts';
 import { DarkTower } from '../src/machine/darktower.ts';
-import { readdirSync } from 'node:fs';
 
 if (!globalThis.crypto?.subtle) Object.defineProperty(globalThis, 'crypto', { value: webcrypto });
 
@@ -27,10 +28,47 @@ describe('drum frames', () => {
     expect(drumFrame(0, lit(true, true, true))).toBeNull();
   });
 
-  it('has an image file for every frame', () => {
-    const files = new Set(readdirSync('assets/screens').map((f) => f.replace('.png', '')));
-    for (const f of ALL_FRAMES) expect(files.has(f), f).toBe(true);
+  it('describes all 21 symbols with their position and ring', () => {
     expect(ALL_FRAMES.length).toBe(21);
+    expect(FRAME_INFO.length).toBe(21);
+    expect(FRAME_INFO.filter((f) => f.position === 3).map((f) => `${f.name}:${f.ring}`)).toEqual([
+      'goldkey:upper', 'silverkey:middle', 'brasskey:lower',
+    ]);
+  });
+});
+
+describe('artwork', () => {
+  it('matches files to frames by name, ignoring case, spaces and extension', () => {
+    expect(matchFrame('dragon.png')).toBe('dragon');
+    expect(matchFrame('Gold Key.JPG')).toBe('goldkey');
+    expect(matchFrame('key_missing.webp')).toBe('keymissing');
+    expect(matchFrame('C:\\art\\Warriors.png')).toBe('warriors');
+    expect(matchFrame('warrior.png')).toBe('warrior'); // distinct from "warriors"
+    expect(matchFrame('darktower.png')).toBeNull(); // not a drum symbol the ROM selects
+    expect(matchFrame('readme.txt')).toBeNull();
+  });
+
+  it('has a placeholder for every frame, escaped and self-contained', () => {
+    for (const f of FRAME_INFO) {
+      const url = placeholderUrl(f.name);
+      expect(url.startsWith('data:image/svg+xml')).toBe(true);
+      const svg = decodeURIComponent(url.slice(url.indexOf(',') + 1));
+      expect(svg).toContain(f.title.toUpperCase());
+      expect(svg).toContain(`position ${f.position}`);
+    }
+    expect(() => placeholderUrl('nonsense')).toThrow();
+    expect(placeholderSvg({ name: 'x', title: '<b>&"', position: 1, ring: 'upper' })).not.toContain('<b>');
+  });
+
+  it('rejects files without a matching name or that are not images, and degrades without storage', async () => {
+    const r = await storeArt([
+      new File(['x'], 'notes.png', { type: 'image/png' }),
+      new File(['x'], 'dragon.txt', { type: 'text/plain' }),
+      new File(['x'], 'sword.png', { type: 'image/png' }), // valid, but no IndexedDB here
+    ]);
+    expect(r.skipped.map((s) => s.file)).toEqual(['notes.png', 'dragon.txt', 'sword.png']);
+    expect(r.stored).toEqual([]);
+    expect((await loadArt()).size).toBe(0);
   });
 });
 

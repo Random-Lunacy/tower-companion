@@ -11,7 +11,7 @@ Playable in the browser with your own ROM. What works today:
 
 - **Emulator:** the TMS1400 core runs the original ROM; keypad, two multiplexed LED digits, three lamps and the rotating drum are modelled (milestones M0–M2).
 - **Browser UI (M3):** tower view with drum window and symbols, LED digits, lamps and the 12-button keypad (touch, mouse and keyboard); ROM loader (checked by SHA-256, kept in your browser only); pause; automatic saved games. Checked by hand in a desktop browser: boot, level/player selection, Inventory (warriors, food, gold with the right lamps and drum symbols), Power cycle, and several Move turns (nothing happens, lost, Dragon).
-- **Sound (M4):** the tower's beeps and tunes are synthesized from the ROM's own speaker output (an AudioWorklet square wave), with the drum motor loop played while it turns, a mute button and volume slider, and a ♪ cue that lights when sound plays even if muted. The clock rate (425 kHz) was calibrated by matching the ROM's start-of-game tune to the notes transcribed from the original recording, and sounds very close to a physical tower.
+- **Sound (M4):** the tower's beeps and tunes are synthesized from the ROM's own speaker output (an AudioWorklet square wave), with a synthesized drum motor sound while it turns, a mute button and volume slider, and a ♪ cue that lights when sound plays even if muted. The clock rate (425 kHz) was calibrated by matching the ROM's start-of-game tune to the notes transcribed from the original recording, and sounds very close to a physical tower.
 - **Not yet:** offline/installable PWA and a deployed site (M5), a rules engine without the ROM, and the hardware replacement idea. The manual test checklist from the M3 pull request was completed before merging.
 
 See [docs/IMPLEMENTATION.md](docs/IMPLEMENTATION.md) for the milestone map.
@@ -27,7 +27,7 @@ See [docs/IMPLEMENTATION.md](docs/IMPLEMENTATION.md) for the milestone map.
 npm install
 ```
 
-The tests that run the real ROM need your own copy of `darktower.bin` (4096 bytes). It is not committed. Put it at `roms/darktower.bin` (git-ignored) and verify it:
+The ROM is Hasbro's and is **not** part of this repository (nor is anything generated from it). The tests that run it need your own copy of `darktower.bin` (4096 bytes). Put it at `roms/darktower.bin` (git-ignored) and verify it:
 
 ```sh
 cp /path/to/darktower.bin roms/darktower.bin
@@ -59,18 +59,23 @@ npm run build                   # type-check, then bundle to dist/
 
 ### Using the app
 1. Open the dev server URL and choose your `darktower.bin` (checked by SHA-256, kept only in this browser's IndexedDB).
-2. Press a key at the flashing `--` to start. The drum window shows the symbol for the lit lamp; the lamps and LEDs behave like the real tower. Sound starts after your first click or key press (browsers require it).
+2. Press a key at the flashing `--` to start. The drum window shows the symbol for the lit lamp (a generated placeholder until you add your own artwork, see [docs/ART.md](docs/ART.md)); the lamps and LEDs behave like the real tower. Sound starts after your first click or key press (browsers require it).
 3. Keyboard shortcuts: **Y** Yes/Buy, **N** No/End, **R** Repeat, **H** Haggle, **B** Bazaar, **C** Clear, **T** Tomb/Ruin, **M** Move, **S** Sanctuary/Citadel, **D** Dark Tower, **F** Frontier, **I** Inventory, **Esc** pause. Buttons also work by touch. Mute and volume are at the top and are remembered.
-4. The game is saved automatically (every few seconds, on pause, and when the tab is hidden) and resumed on the next visit. **Power cycle** starts over; **Change ROM** forgets the ROM and the save.
+4. The game is saved automatically (every few seconds, on pause, and when the tab is hidden) and resumed on the next visit. **Power cycle** starts over; **Change ROM** forgets the ROM and the save; **Artwork** lets you add your own drum images.
 
-### Regenerate the ROM map
-`test/fixtures/rom-map.json` is generated from the assembler listing `darktower.lst` in the Dark-Tower disassembly repo and is committed. To regenerate it:
+### Optional: check the CPU against a disassembly listing
+Some tests compare the emulator against an assembler listing of the ROM (`darktower.lst`, for example from the community Dark-Tower disassembly). The listing is a disassembly of Hasbro's code, so the map generated from it (`test/fixtures/rom-map.json`) is git-ignored and those tests skip when it is missing. To generate it locally:
 
 ```sh
 node tools/gen-rom-map.ts /path/to/Dark-Tower/darktower.lst
 ```
-The path defaults to `~/repos/Dark-Tower/darktower.lst`.
+The path defaults to `~/repos/Dark-Tower/darktower.lst`. Everything else (including the ROM boot, the scenario and the sound calibration tests) needs only `roms/darktower.bin`.
 
 ## Layout
 - `src/cpu` TMS1400 core · `src/machine` peripherals · `src/ui` browser UI (vanilla TypeScript, no framework) · `src/rules` future rules engine
-- `test` unit/trace/scenario tests (`test/helpers/rig.ts` is the ROM test rig) · `tools` helper scripts · `assets` art and sound · `roms` local ROM (git-ignored) · `docs` plan and implementation map
+- `test` unit/trace/scenario tests (`test/helpers/rig.ts` is the ROM test rig) · `tools` helper scripts · `assets` provenance notes (no third-party files) · `roms` local ROM (git-ignored) · `docs` plan and implementation map
+
+## License and ownership
+The original code and documentation in this repository are released under the [MIT License](LICENSE).
+
+*Dark Tower* is a game by Milton Bradley, now owned by Hasbro. **All copyrights and trademarks in the game remain with their holder, Hasbro**: the game's name, rules, tower ROM and its program, artwork, sounds and music. None of that is included here, and the MIT license does not cover or grant any rights in it. You supply your own ROM (and, optionally, images from your own copy of the game). This is an unofficial fan project made as an homage to the game, to let people with a copy whose electronic tower has failed keep playing; it is not affiliated with or endorsed by Hasbro. See [assets/SOURCES.md](assets/SOURCES.md) for exactly what the repository contains.

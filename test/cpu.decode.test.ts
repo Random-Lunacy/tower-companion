@@ -1,14 +1,26 @@
-import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { disassemble } from '../src/cpu/disasm.ts';
 import { NEXT_PC } from '../src/cpu/tms1400.ts';
-import type { RomMapEntry } from '../tools/gen-rom-map.ts';
-
-const map: RomMapEntry[] = JSON.parse(readFileSync('test/fixtures/rom-map.json', 'utf8'));
-const labels = new Map(map.filter((e) => e.label).map((e) => [e.label, e.addr]));
+import { haveListing, labelAddr as labels, romMap as map } from './helpers/rig.ts';
 const norm = (s: string) => s.trim().split(/\s+/).join(' ');
 
-describe('decoder vs listing', () => {
+describe('decoder', () => {
+  it('decodes every opcode', () => {
+    for (let op = 0; op < 256; op++) expect(disassemble(op), op.toString(16)).not.toContain('???');
+  });
+
+  it('the program counter chain visits all 64 values and returns to 0', () => {
+    let pc = 0;
+    const seen = new Set<number>();
+    for (let i = 0; i < 64; i++) {
+      seen.add(pc);
+      pc = NEXT_PC[pc];
+    }
+    expect([seen.size, pc]).toEqual([64, 0]);
+  });
+});
+
+describe.skipIf(!haveListing)('decoder vs listing (needs the local listing map)', () => {
   it('reproduces every mnemonic and operand in darktower.lst', () => {
     const bad: string[] = [];
     for (const e of map) {

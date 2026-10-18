@@ -4,7 +4,14 @@ import type { RomMapEntry } from '../../tools/gen-rom-map.ts';
 
 export const ROM_PATH = 'roms/darktower.bin';
 export const haveRom = existsSync(ROM_PATH);
-export const romMap: RomMapEntry[] = JSON.parse(readFileSync('test/fixtures/rom-map.json', 'utf8'));
+/**
+ * The assembler listing (darktower.lst) is a disassembly of the ROM, so its derived map is never
+ * committed: generate it locally with `node tools/gen-rom-map.ts <path to darktower.lst>`. Tests that
+ * check the CPU against the listing skip when it is absent.
+ */
+export const LISTING_MAP_PATH = 'test/fixtures/rom-map.json';
+export const haveListing = existsSync(LISTING_MAP_PATH);
+export const romMap: RomMapEntry[] = haveListing ? JSON.parse(readFileSync(LISTING_MAP_PATH, 'utf8')) : [];
 export const labelAddr = new Map(romMap.filter((e) => e.label).map((e) => [e.label, e.addr]));
 
 /** Keypad matrix: key name -> [R column bit, K row bit]. From the pinout file. */
@@ -47,6 +54,7 @@ export class FlowChecker {
     const taken = cpu.status === 1;
     this.visited.add(addr);
     doStep();
+    if (!haveListing) return; // nothing to check against
     if (op >= 0x80 && taken) {
       const want = labelAddr.get(romMap[addr].text.split(/\s+/)[1]);
       if (want !== cpu.address)

@@ -1,11 +1,9 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { DARKTOWER_SHA256, sha256 } from '../tools/checksum.ts';
-import type { RomMapEntry } from '../tools/gen-rom-map.ts';
+import { haveListing, romMap as map } from './helpers/rig.ts';
 
-const map: RomMapEntry[] = JSON.parse(readFileSync('test/fixtures/rom-map.json', 'utf8'));
-
-describe('rom map', () => {
+describe.skipIf(!haveListing)('rom map (needs the local listing map)', () => {
   it('covers every ROM address exactly once', () => {
     expect(map.map((e) => e.addr)).toEqual([...Array(4096).keys()]);
   });
