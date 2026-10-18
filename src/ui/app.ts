@@ -38,7 +38,8 @@ function showRomLoader(root: HTMLElement, message = ''): void {
   root.replaceChildren();
   const card = h('main', 'card');
   card.append(
-    h('h1', undefined, 'Dark Tower Companion'),
+    h('h1', undefined, 'Tower Companion'),
+    h('p', 'tagline', 'An unofficial companion for the 1981 Dark Tower board game, for when the electronic tower has failed.'),
     h('p', undefined, 'This app emulates the tower of the 1981 Dark Tower board game. It needs a copy of the tower’s ROM (darktower.bin, 4096 bytes), which is not included. The file stays in this browser and is never uploaded.'),
   );
   const label = h('label', 'file-pick');
@@ -97,7 +98,7 @@ function runTower(root: HTMLElement, rom: Uint8Array): void {
   const powerBtn = h('button', 'btn', 'Power cycle');
   const artBtn = h('button', 'btn', 'Artwork');
   const romBtn = h('button', 'btn', 'Change ROM');
-  bar.append(h('span', 'title', 'Dark Tower'), soundCue, muteBtn, volume, fxBtn, pauseBtn, powerBtn, artBtn, romBtn);
+  bar.append(h('span', 'title', 'Tower Companion'), soundCue, muteBtn, volume, fxBtn, pauseBtn, powerBtn, artBtn, romBtn);
   const stage = h('div', 'stage');
   const toast = h('div', 'toast');
   toast.setAttribute('role', 'status');

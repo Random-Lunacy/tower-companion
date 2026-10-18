@@ -143,7 +143,8 @@ html, body {
 
 /* overlays */
 .card { max-width: 480px; margin: auto; padding: 24px 0; }
-.card h1 { color: var(--accent); font-size: 24px; margin: 0 0 12px; }
+.card h1 { color: var(--accent); font-size: 24px; margin: 0 0 4px; }
+.tagline { color: var(--muted); margin: 0 0 12px; }
 .file-pick {
   display: block; margin-top: 16px; padding: 28px 16px; text-align: center; cursor: pointer;
   border: 2px dashed var(--key-edge); border-radius: 12px; color: var(--accent); font-weight: 600;

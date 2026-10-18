@@ -7,6 +7,8 @@ export interface Settings {
   drumEffects: boolean;
 }
 
+// The storage names below predate the project's rename to "Tower Companion"; they are kept so that
+// existing browsers keep their settings, ROM and saved games.
 export const SETTINGS_KEY = 'dark-tower-companion.sound';
 export const DEFAULT_SETTINGS: Settings = { volume: 0.6, muted: false, drumEffects: true };
 

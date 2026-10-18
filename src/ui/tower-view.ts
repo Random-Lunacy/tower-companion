@@ -60,7 +60,7 @@ export class TowerView {
 
   constructor(root: HTMLElement, handlers: KeyHandlers) {
     const tower = el('section', 'tower');
-    tower.setAttribute('aria-label', 'Dark Tower');
+    tower.setAttribute('aria-label', 'Tower');
 
     // drum window
     this.drumEl = el('div', 'drum');

@@ -1,5 +1,5 @@
 {
-  "name": "dark-tower-companion",
+  "name": "tower-companion",
   "version": "0.0.1",
   "private": true,
   "type": "module",
@@ -16,5 +16,6 @@
     "vite": "^5.4.0",
     "vitest": "^2.1.0"
   },
-  "license": "MIT"
+  "license": "MIT",
+  "description": "An unofficial companion for the 1981 Dark Tower board game, for when the electronic tower has failed."
 }

@@ -17,6 +17,7 @@ export async function checkRom(data: Uint8Array): Promise<RomCheck> {
 }
 
 /** Tiny key-value store on IndexedDB; every call tolerates storage being unavailable. */
+// (name predates the rename to "Tower Companion"; kept so existing browsers keep their data)
 const DB_NAME = 'dark-tower-companion';
 const STORE = 'kv';
 

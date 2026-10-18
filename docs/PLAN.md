@@ -1,4 +1,6 @@
-# Dark Tower Companion App — Project Plan
+# Tower Companion — Project Plan
+
+*(The project was started under the working name "Dark Tower Companion"; the folder and internal storage names still use it.)*
 
 ## Context
 The 1981 Milton Bradley Dark Tower board game depends on an electronic tower (TMS1400 MCU, 12-button keypad, 2 seven-segment LEDs, 3 lamps, speaker, motor-driven 3-ring drum with rotation sensor) that often no longer works. The rest of the game (board, pieces, cards) is fine. Goal: a web app that stands in for the tower so a physical copy can still be played.
