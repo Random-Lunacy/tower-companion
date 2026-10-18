@@ -10,7 +10,7 @@ See [docs/PLAN.md](docs/PLAN.md) for the full project plan.
 Playable in the browser with your own ROM, silently. What works today:
 
 - **Emulator:** the TMS1400 core runs the original ROM; keypad, two multiplexed LED digits, three lamps and the rotating drum are modelled (milestones M0–M2).
-- **Browser UI (M3):** tower view with drum window and symbols, LED digits, lamps and the 12-button keypad (touch, mouse and keyboard); ROM loader (checked by SHA-256, kept in your browser only); pause; automatic saved games. Checked by hand in a desktop browser: boot, level/player selection, Inventory (warriors, food, gold with the right lamps and drum symbols).
+- **Browser UI (M3):** tower view with drum window and symbols, LED digits, lamps and the 12-button keypad (touch, mouse and keyboard); ROM loader (checked by SHA-256, kept in your browser only); pause; automatic saved games. Checked by hand in a desktop browser: boot, level/player selection, Inventory (warriors, food, gold with the right lamps and drum symbols), Power cycle, and several Move turns (nothing happens, lost, Dragon).
 - **Not yet:** sound (M4), offline/installable PWA and a deployed site (M5), a rules engine without the ROM, and the hardware replacement idea. The Frontier, Sanctuary, Bazaar and Tomb keys, saved-game resume, and the phone layouts have not been checked by hand.
 
 See [docs/IMPLEMENTATION.md](docs/IMPLEMENTATION.md) for the milestone map.
