@@ -108,7 +108,7 @@ describe.skipIf(!haveRom)('power cycle', () => {
     waitText(m, '10', 10000);
     expect(m.lamps.upper).toBe(true);
 
-    m.powerOn({ seed: 9 });
+    m.powerOn();
     expect(m.displayText).toBe('  ');
     expect(m.lamps.text).toBe('---');
     expect(m.drum.motor).toBe(false);
@@ -117,5 +117,28 @@ describe.skipIf(!haveRom)('power cycle', () => {
     m.runMs(300);
     m.tap('yes', 120, 50);
     waitText(m, 'L1', 30000);
+  });
+});
+
+describe.skipIf(!haveRom)('power-on display', () => {
+  it('goes straight to the "--" prompt without a stray digit (zero power-on RAM)', () => {
+    const m = bootTower();
+    const seen: string[] = [];
+    for (let t = 0; t < 1000; t++) {
+      m.runMs(1);
+      if (seen[seen.length - 1] !== m.displayText) seen.push(m.displayText);
+    }
+    expect(seen.some((s) => /\d/.test(s))).toBe(false);
+    expect(seen).toContain('--');
+  });
+
+  it('varies the game with key timing even from a fixed power-on state', () => {
+    const outcome = (extraMs: number) => {
+      const m = bootTower();
+      startGame(m, 1);
+      m.runMs(extraMs);
+      return [m.cpu.ram[(3 << 4) | 0], m.cpu.ram[(3 << 4) | 1], m.cpu.ram[(3 << 4) | 2]].join(',');
+    };
+    expect(new Set([0, 37, 120, 333].map(outcome)).size).toBeGreaterThan(1);
   });
 });

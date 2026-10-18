@@ -65,8 +65,9 @@ function showRomLoader(root: HTMLElement, message = ''): void {
 }
 
 function runTower(root: HTMLElement, rom: Uint8Array): void {
-  const seed = crypto.getRandomValues(new Uint32Array(1))[0];
-  const machine = new DarkTower(rom, { ram: { seed } });
+  // Zero power-on RAM: random contents leave the ROM's uninitialised flash countdown holding a
+  // stray "0" for seconds before the "--" prompt. The game's randomness comes from key timing.
+  const machine = new DarkTower(rom);
   const pacer = new Pacer();
   let paused = false;
   let dirty = false;
@@ -132,7 +133,7 @@ function runTower(root: HTMLElement, rom: Uint8Array): void {
   resume.addEventListener('click', () => setPaused(false));
   powerBtn.addEventListener('click', () => {
     if (!confirm('Power-cycle the tower? The current game will be lost.')) return;
-    machine.powerOn({ seed: crypto.getRandomValues(new Uint32Array(1))[0] });
+    machine.powerOn();
     void kvDelete('save');
     dirty = false;
     say('Tower powered on');
