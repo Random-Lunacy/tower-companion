@@ -38,15 +38,20 @@ self.addEventListener('fetch', (event) => {
   event.respondWith(respond(request));
 });
 
+// Everything cached here is a static, content-hashed file, so its Vary header is irrelevant. Honouring
+// it breaks offline use: servers often send "Vary: Origin" and the browser adds an Origin header to
+// some same-origin requests (such as a crossorigin stylesheet) that our precache requests lacked.
+const MATCH = { ignoreVary: true };
+
 async function respond(request) {
   const cache = await caches.open(CACHE);
   if (request.mode === 'navigate') {
     // the app is a single page: any navigation gets the cached shell, and falls back to the network
-    const shell = await cache.match(new URL('./index.html', self.registration.scope).href);
+    const shell = await cache.match(new URL('./index.html', self.registration.scope).href, MATCH);
     if (shell) return shell;
     return fetch(request);
   }
-  const hit = await cache.match(request);
+  const hit = await cache.match(request, MATCH);
   if (hit) return hit;
   try {
     const response = await fetch(request);

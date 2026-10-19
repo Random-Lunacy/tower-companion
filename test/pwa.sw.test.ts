@@ -15,6 +15,8 @@ function loadWorker(opts: { online?: boolean; existingCaches?: string[] } = {}) 
 
   const listeners = new Map<string, Listener>();
   const stores = new Map<string, Map<string, Response>>();
+  /** the Origin request header each cached response was fetched with, for Vary matching */
+  const fetchedWithOrigin = new Map<Response, string | undefined>();
   for (const name of opts.existingCaches ?? []) stores.set(name, new Map());
   const network = { online: opts.online ?? true, requests: [] as string[] };
   const absolute = (r: string | { url: string }) => new URL(typeof r === 'string' ? r : r.url, SCOPE).href;
@@ -22,7 +24,8 @@ function loadWorker(opts: { online?: boolean; existingCaches?: string[] } = {}) 
   const fakeFetch = async (r: any) => {
     network.requests.push(absolute(r));
     if (!network.online) throw new TypeError('offline');
-    const response = new Response(`body of ${absolute(r)}`, { status: 200 });
+    const response = new Response(`body of ${absolute(r)}`, { status: 200, headers: { vary: 'Origin' } });
+    fetchedWithOrigin.set(response, typeof r === 'string' ? undefined : r.headers?.origin);
     Object.defineProperty(response, 'type', { value: 'basic' }); // what a same-origin fetch returns
     return response;
   };
@@ -33,7 +36,13 @@ function loadWorker(opts: { online?: boolean; existingCaches?: string[] } = {}) 
       addAll: async (urls: string[]) => {
         for (const u of urls) store.set(absolute(u), await fakeFetch(u));
       },
-      match: async (r: any) => store.get(absolute(r))?.clone(),
+      match: async (r: any, options: { ignoreVary?: boolean } = {}) => {
+        const hit = store.get(absolute(r));
+        if (!hit) return undefined;
+        // like a real cache: a response with "Vary: Origin" only matches a request with the same Origin
+        const sameOrigin = fetchedWithOrigin.get(hit) === (typeof r === 'string' ? undefined : r.headers?.origin);
+        return options.ignoreVary || sameOrigin ? hit.clone() : undefined;
+      },
       put: async (r: any, response: Response) => void store.set(absolute(r), response),
     };
   };
@@ -112,6 +121,17 @@ describe('service worker', () => {
     const r = await sw.dispatch('fetch', { request: get('assets/app.js') });
     expect(await r.response!.text()).toBe('body of https://example.test/app/assets/app.js');
     expect(sw.network.requests).toEqual([]);
+  });
+
+  it('serves precached files even when the request carries an Origin header the precache request lacked', async () => {
+    // e.g. a crossorigin stylesheet; the server sends "Vary: Origin" and a strict cache match would miss
+    const sw = loadWorker();
+    await sw.dispatch('install');
+    sw.network.online = false;
+    const request = { ...get('assets/app.css'), headers: { origin: 'https://example.test' } };
+    const r = await sw.dispatch('fetch', { request });
+    expect(r.response!.type).not.toBe('error');
+    expect(await r.response!.text()).toBe('body of https://example.test/app/assets/app.css');
   });
 
   it('answers any navigation with the cached shell, even offline', async () => {
