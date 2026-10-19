@@ -86,6 +86,17 @@ The path defaults to `~/repos/Dark-Tower/darktower.lst`. Everything else (includ
 - `src/cpu` TMS1400 core · `src/machine` peripherals · `src/ui` browser UI (vanilla TypeScript, no framework) · `src/rules` future rules engine
 - `test` unit/trace/scenario tests (`test/helpers/rig.ts` is the ROM test rig) · `tools` helper scripts (including `gen-icons.ts`, which draws the app icons) · `assets` provenance notes (no third-party files) · `roms` local ROM (git-ignored) · `docs` plan and implementation map
 
+## Thanks
+This project stands on other people's careful work, and it would not exist without it:
+
+- **[Sean Riddle](http://www.seanriddle.com/tms1400.html)** for his TMS1400 research, the chip pinout and keypad notes, and the ROM dump that started it all.
+- **[ratsputin](https://github.com/ratsputin/Dark-Tower)** for the fully commented disassembly of the tower's program, the output PLA and RAM notes, and for working out how the drum, display and keypad are driven. It made the emulator checkable.
+- **[Michael Kroll](https://github.com/michaelkroll/DarkTower)** for his Dark Tower rebuild project, whose recordings and MIDI transcriptions of the original sounds let us tune the emulated clock until the tower sounds right.
+- **Texas Instruments** for documenting the TMS1000 family so thoroughly.
+- Everyone who has kept these towers, and their stories, alive.
+
+Details of what each contributed to this project are in [assets/SOURCES.md](assets/SOURCES.md).
+
 ## License and ownership
 The original code and documentation in this repository are released under the [MIT License](LICENSE).
 
