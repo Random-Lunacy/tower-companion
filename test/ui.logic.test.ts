@@ -44,7 +44,7 @@ describe('artwork', () => {
     expect(matchFrame('key_missing.webp')).toBe('keymissing');
     expect(matchFrame('C:\\art\\Warriors.png')).toBe('warriors');
     expect(matchFrame('warrior.png')).toBe('warrior'); // distinct from "warriors"
-    expect(matchFrame('darktower.png')).toBeNull(); // not a drum symbol the ROM selects
+    expect(matchFrame('darktower.png')).toBeNull(); // the game's logo, not a drum image: ignored
     expect(matchFrame('readme.txt')).toBeNull();
   });
 

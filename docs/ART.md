@@ -50,5 +50,6 @@ The drum has seven positions, and each carries three symbols; the lit lamp selec
 | `lost` | Lost | 7 | middle |
 | `plague` | Plague | 7 | lower |
 
-The drum has one more picture in some collections (the Dark Tower itself); the ROM never selects it, so it
-is not used.
+Some collections of the game's artwork also include the game's logo (the words and picture of the Dark
+Tower). That is not an image from the tower's drum, and the ROM never selects it, so the app does not use
+it: a file named `darktower.png` is simply skipped when you add files.
