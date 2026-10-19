@@ -73,4 +73,26 @@ describe('tower view (DOM)', () => {
     const src = decodeURIComponent(root.querySelector<HTMLImageElement>('.drum-img')!.src);
     expect(src).toContain('DRAGON'); // position 4, upper ring (placeholder, as no art was supplied)
   });
+
+  it('glows when a lamp is lit at the blank position 0 (the start-up lamp check) and shows no picture', () => {
+    const root = document.createElement('div');
+    const view = new TowerView(root, { press() {}, release() {} });
+    const m = new DarkTower(new Uint8Array(4096));
+    const drum = root.querySelector('.drum')!;
+    m.drum.detent = 0;
+    m.lamps.update(1 << 6); // middle lamp
+    view.update(m, 0);
+    expect(drum.classList.contains('glow')).toBe(true);
+    expect(drum.classList.contains('lit')).toBe(false);
+
+    m.lamps.update(0); // lamps off: dark again
+    view.update(m, 100);
+    expect(drum.classList.contains('glow')).toBe(false);
+
+    m.drum.detent = 3; // a position with film: the symbol, not the glow
+    m.lamps.update(1 << 6);
+    view.update(m, 200);
+    expect(drum.classList.contains('glow')).toBe(false);
+    expect(drum.classList.contains('lit')).toBe(true);
+  });
 });

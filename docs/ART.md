@@ -24,7 +24,7 @@ photos of the drum). They are stored only in your browser (IndexedDB) and are ne
   symbols on each drum position, so each file is a single symbol, not a strip.
 
 ## The 21 symbols
-The drum has seven positions, and each carries three symbols; the lit lamp selects which one you see.
+The drum has eight positions. Position 0 has no picture over the lamps: the window just glows when a lamp is lit, as in the tower's start-up lamp check, so there is nothing to supply for it. Each of positions 1 to 7 carries three symbols; the lit lamp selects which one you see.
 
 | File name | Symbol | Drum position | Lamp |
 |---|---|---|---|

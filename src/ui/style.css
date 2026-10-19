@@ -93,6 +93,7 @@ html, body {
   border-radius: 10px;
   overflow: hidden;
 }
+.drum.glow { background: radial-gradient(ellipse at 50% 45%, #fff3c8 0%, #f5c85a 45%, #8f5d14 100%); }
 .drum-img { width: 100%; height: 100%; object-fit: cover; display: block; opacity: 0; transition: opacity 80ms; image-rendering: auto; }
 .drum.lit .drum-img { opacity: 1; }
 .drum-shade { position: absolute; inset: 0; pointer-events: none; box-shadow: inset 0 0 24px rgba(0, 0, 0, 0.7); }

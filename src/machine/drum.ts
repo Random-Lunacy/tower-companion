@@ -1,5 +1,5 @@
 // Rotation sensor / drum. One revolution produces 8 sensor pulses: a long "home" pulse (detent 0)
-// followed by 7 short pulses (detents 1-7, the seven drum positions). The ROM's ROTDRUM routine
+// followed by 7 short pulses (detents 1-7). Position 0 has no symbols over the lamps; 1-7 each carry three. The ROM's ROTDRUM routine
 // (L040 / S03D in darktower.asm) measures each pulse's high time while the motor (R9) runs, treats a
 // pulse longer than twice the previous short one as home, and counts short pulses from there.
 // The motor only runs while R9 is set; time advances only then.
