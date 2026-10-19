@@ -8,15 +8,32 @@ Approach: emulate the tower's TMS1400 microcontroller running the original ROM, 
 
 See [docs/PLAN.md](docs/PLAN.md) for the full project plan.
 
-## Status
-Playable in the browser with your own ROM. What works today:
+## Features
+- **Emulator:** the TMS1400 core runs the original ROM, with the keypad, two multiplexed LED digits, three lamps, the speaker and the rotating drum modelled around it.
+- **Browser UI:** the tower's drum window, LED digits, lamps and 12-button keypad (touch, mouse and keyboard). The ROM you supply is checked by SHA-256 and kept only in your browser. Pause, and automatic saved games that resume where you left off.
+- **Sound:** the tower's beeps and tunes are synthesized from the ROM's own speaker output (an AudioWorklet square wave), with a synthesized drum motor sound, a mute button and volume slider, and a ♪ cue that lights whenever sound plays, even when muted. The emulated clock (425 kHz) is calibrated against the original tower's start-up tune.
+- **Drum effects:** the drum's spinning animation, motor sound and the wait for it to turn can be switched off with **Drum effects**; the picture then changes straight away.
+- **Your own artwork:** the drum pictures are optional. Add images from your own copy of the game, or use the generated placeholders (see [docs/ART.md](docs/ART.md)).
+- **Installable and offline:** a web manifest, original icons and a service worker that caches the app itself, so it can be installed on a phone or desktop and opened without a network. Updates wait for you to press Reload, so a new version never swaps out under a game in progress. The ROM, your artwork and saved games live in your browser's IndexedDB; the service worker never fetches or caches them.
 
-- **Emulator:** the TMS1400 core runs the original ROM; keypad, two multiplexed LED digits, three lamps and the rotating drum are modelled (milestones M0–M2).
-- **Browser UI (M3):** tower view with drum window and symbols, LED digits, lamps and the 12-button keypad (touch, mouse and keyboard); ROM loader (checked by SHA-256, kept in your browser only); pause; automatic saved games. Checked by hand in a desktop browser: boot, level/player selection, Inventory (warriors, food, gold with the right lamps and drum symbols), Power cycle, and several Move turns (nothing happens, lost, Dragon).
-- **Sound (M4):** the tower's beeps and tunes are synthesized from the ROM's own speaker output (an AudioWorklet square wave), with a synthesized drum motor sound and a spinning animation while it turns (switch these off with **Drum effects** and the drum no longer animates, makes noise or makes you wait: the picture changes straight away), a mute button and volume slider, and a ♪ cue that lights when sound plays even if muted. The clock rate (425 kHz) was calibrated by matching the ROM's start-of-game tune to the notes transcribed from the original recording, and sounds very close to a physical tower.
-- **Not yet:** offline/installable PWA and a deployed site (M5), a rules engine without the ROM, and the hardware replacement idea. The manual test checklist from the M3 pull request was completed before merging.
+**Not included:** a hosted version, a rules engine that works without the ROM, and the hardware replacement idea in [docs/PLAN.md](docs/PLAN.md).
 
-See [docs/IMPLEMENTATION.md](docs/IMPLEMENTATION.md) for the milestone map.
+See [docs/IMPLEMENTATION.md](docs/IMPLEMENTATION.md) for how it works.
+
+## Playing the game
+Tower Companion replaces only the electronic tower. To play you also need:
+
+- **A physical copy of the game's board and pieces.** The board, the pieces and the movement around the realm all stay on the table; the app does not track them.
+- **The rule book.** It has both the gameplay instructions and the instructions for operating the tower. This project does not include the rules, so keep the rule book beside you.
+- **Your own tower ROM**, loaded once in the app (see [Getting started](#getting-started)). Without it the app can't run the tower.
+
+Set the phone or tablet down beside the board and use it exactly as you would the tower: the same twelve buttons, the same two-digit display, the same three lamps and drum window, the same sounds. Press a key at the flashing `--` to power it on; after the start-up lamp check the tower asks for the level (`L1`) and the number of players (`P1`), as the rule book describes. From then on, follow the rule book.
+
+Handy when playing at the table:
+- **Pause** (or **Esc**) freezes the tower, for example when a turn is interrupted. Your game is also saved automatically, so you can close the app, or let the phone sleep, and carry on later.
+- **Drum effects** switches off the drum's spinning animation, motor sound and wait if you would rather not have them; the picture then changes straight away.
+- Keyboard shortcuts are listed under [Using the app](#using-the-app) if you play on a laptop.
+- A real tower makes its beeps and tunes from a small speaker; use **Mute** or the volume slider to suit the room.
 
 ## Getting started
 
@@ -59,6 +76,14 @@ npm run dev                     # Vite dev server: open the printed URL, then pi
 npm run build                   # type-check, then bundle to dist/
 ```
 
+### Try the installable build
+```sh
+npm run build && npm run preview     # serves dist/ at http://localhost:4173
+```
+Service workers and installing work on `localhost` (and on any HTTPS address), not on plain `http://` LAN addresses. In Chrome or Edge: open the page, check DevTools → Application → Manifest and Service Workers, then use the install button in the address bar. To check offline use, tick "Offline" in DevTools → Network and reload. To test an update, change something, rebuild and reload: a "A new version is available" banner appears.
+
+To try installing on a phone while the project is private you need HTTPS. A private tunnel to your own machine works, for example [Tailscale Serve](https://tailscale.com/kb/1242/tailscale-serve) (`tailscale serve --bg 4173`), which gives an `https://<machine>.<tailnet>.ts.net` address reachable only from your own devices. The build uses relative URLs, so it also works from a sub-folder on any static host.
+
 ### Using the app
 1. Open the dev server URL and choose your `darktower.bin` (checked by SHA-256, kept only in this browser's IndexedDB).
 2. Press a key at the flashing `--` to start. The drum window shows the symbol for the lit lamp (a generated placeholder until you add your own artwork, see [docs/ART.md](docs/ART.md)); the lamps and LEDs behave like the real tower. Sound starts after your first click or key press (browsers require it).
@@ -75,9 +100,20 @@ The path defaults to `~/repos/Dark-Tower/darktower.lst`. Everything else (includ
 
 ## Layout
 - `src/cpu` TMS1400 core · `src/machine` peripherals · `src/ui` browser UI (vanilla TypeScript, no framework) · `src/rules` future rules engine
-- `test` unit/trace/scenario tests (`test/helpers/rig.ts` is the ROM test rig) · `tools` helper scripts · `assets` provenance notes (no third-party files) · `roms` local ROM (git-ignored) · `docs` plan and implementation map
+- `test` unit/trace/scenario tests (`test/helpers/rig.ts` is the ROM test rig) · `tools` helper scripts (including `gen-icons.ts`, which draws the app icons) · `assets` provenance notes (no third-party files) · `roms` local ROM (git-ignored) · `docs` plan, design notes and the artwork spec
+
+## Thanks
+This project stands on other people's careful work, and it would not exist without it:
+
+- **[Sean Riddle](http://www.seanriddle.com/tms1400.html)** for his TMS1400 research, the chip pinout and keypad notes, and the ROM dump that started it all.
+- **[ratsputin](https://github.com/ratsputin/Dark-Tower)** for the fully commented disassembly of the tower's program, the output PLA and RAM notes, and for working out how the drum, display and keypad are driven. It made the emulator checkable.
+- **[Michael Kroll](https://github.com/michaelkroll/DarkTower)** for his Dark Tower rebuild project, whose recordings and MIDI transcriptions of the original sounds let us tune the emulated clock until the tower sounds right.
+- **Texas Instruments** for documenting the TMS1000 family so thoroughly.
+- Everyone who has kept these towers, and their stories, alive.
+
+Details of what each contributed to this project are in [assets/SOURCES.md](assets/SOURCES.md).
 
 ## License and ownership
 The original code and documentation in this repository are released under the [MIT License](LICENSE).
 
-*Dark Tower* is a game by Milton Bradley, now owned by Hasbro. **All copyrights and trademarks in the game remain with their holder, Hasbro**: the game's name, rules, tower ROM and its program, artwork, sounds and music. None of that is included here, and the MIT license does not cover or grant any rights in it. You supply your own ROM (and, optionally, images from your own copy of the game). This is an unofficial fan project made as an homage to the game, to let people with a copy whose electronic tower has failed keep playing; it is not affiliated with or endorsed by Hasbro. See [assets/SOURCES.md](assets/SOURCES.md) for exactly what the repository contains.
+*Dark Tower* is a game by Milton Bradley, now owned by Hasbro. **All copyrights and trademarks in the game remain with their holder, Hasbro**: the game's name, rules, tower ROM and its program, artwork, sounds and music. None of that is included here, and the MIT license does not cover or grant any rights in it. You supply your own ROM (and, optionally, images from your own copy of the game). This is an unofficial fan project made as an homage to the game, to let people with a copy whose electronic tower has failed keep playing; it is not affiliated with or endorsed by Hasbro. See [assets/SOURCES.md](assets/SOURCES.md) for exactly what the repository contains, where the things you supply come from, and credits.

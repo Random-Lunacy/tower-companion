@@ -1,4 +1,5 @@
-// Which symbol the drum window shows. The drum has 7 positions, each carrying three symbols
+// Which symbol the drum window shows. The drum has 8 positions: 0 has no film over the lamps (the
+// window just glows when a lamp is lit, as in the tower's start-up lamp check), and 1-7 each carry three symbols
 // (upper / middle / lower ring); the lit lamp picks the ring. Order from "Dark Tower Info.txt".
 
 export type Ring = 'upper' | 'middle' | 'lower';
@@ -15,7 +16,7 @@ const FRAMES: Record<number, readonly [string, string, string]> = {
 
 const RING_INDEX: Record<Ring, number> = { upper: 0, middle: 1, lower: 2 };
 
-/** Frame (file stem) for a drum position and lit ring, or null when nothing is lit / at home. */
+/** Frame (file stem) for a drum position and lit ring, or null when nothing is lit or the position is the blank 0. */
 export function drumFrame(position: number, lamps: { upper: boolean; middle: boolean; lower: boolean }): string | null {
   const frames = FRAMES[position];
   if (!frames) return null;

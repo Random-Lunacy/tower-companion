@@ -1,84 +1,66 @@
-# Implementation Map
+# How it works
 
-Turns `PLAN.md` into ordered, verifiable work items. Each milestone ends with a gate that must pass before moving on. Phases 5 (rules engine) and 7 (hardware) are out of scope here until M1–M5 ship.
+Design notes for Tower Companion: what the hardware does, how each layer models it, and how the pieces are tested. The original project plan is in [PLAN.md](PLAN.md).
 
-## Key facts from the source repos (drive the design)
+## The tower
+- **Chip:** a TMS1400 with a 4096 × 8-bit ROM, 128 × 4-bit RAM (8 files of 16 words, addressed by X and Y), a 3-level call stack, 11 R outputs, 8 O outputs and 4 K inputs.
+- **Pins:** R0–R2 drive the keypad columns, R4 enables the 75494 driver, R5–R7 are the lamps (lower, middle, upper), R8 powers the rotation sensor (read on K8), R9 is the drum motor and R10 the speaker. O0–O6 drive the LED segments and O7 selects the digit. K1/K2/K4/K8 read the key rows.
+- **Keypad:** a 3 × 4 matrix (columns on R2/R1/R0, rows on K1–K8). The ROM's key-scan routine reports codes 0–11: Yes, Haggle, Tomb/Ruin, Dark Tower, Repeat, Bazaar, Move, Frontier, No, Clear, Sanctuary/Citadel, Inventory.
+- **Display:** two multiplexed 7-segment digits. A TDO instruction loads the O latches through an output PLA from the accumulator and the status latch; the status latch becomes O7, the digit select.
+- **Drum:** one drum with 8 positions. Position 0 has no film over the lamps (it is shown during the start-up lamp check, where the lamps light in turn); each of positions 1–7 carries three symbols, and the lit lamp picks which of the three you see. The motor turns it and a sensor produces pulses.
 
-- ROM is 4 KB, 8-bit words; `darktower.lst` gives address ↔ opcode ↔ source for every instruction (5,458-line `.asm`). This is the primary oracle for the CPU.
-- Opcode table (`Instructions.txt`) is standard TMS1000/1100 family, validated against the die PLA. Output PLA (A → segments) is documented in the pinout file.
-- Pin map: R0–R2 keypad columns, R4 75494 enable, R5–R7 lamps, R8 rotation sensor (shares K8), R9 motor, R10 speaker; O0–O6 segments, O7 digit select; K1/K2/K4/K8 key rows.
-- Keypad matrix (col/row) is in the pinout file; the PROMPT routine returns key codes 0–11 in Y (Yes, Haggle, Tomb, Dark Tower, Repeat, Bazaar, Move, Frontier, No, Clear, Sanctuary, Inventory).
-- Drum: 7 positions × 3 rings (`Dark Tower Info.txt`); position/ring live in RAM and are driven by `ROTDRUM` using sensor pulses.
-- Display is multiplexed (O7 selects digit, R4 gates it); `6/12` bit 3 tracks the selected digit.
+## CPU (`src/cpu`)
+- `tms1400.ts` is the core: ROM, RAM, A, X (3 bits), Y (4 bits), status and status latch, PA/PB (page address and buffer), CA/CB (chapter), PC, the R and O latches, and a 3-deep ring for return addresses (PC, page and chapter). It has no browser or Node dependencies.
+- The program counter is a 6-bit LFSR, not a binary counter (`NEXT_PC`); absolute ROM addresses are `(chapter << 10) | (page << 6) | pc`.
+- **Status:** every instruction sets the status for the next one (1 unless it tests something); BR and CALL act only when it is 1.
+- **Buffers:** `LDP` loads the page buffer and `TPC` copies it to the chapter buffer. A taken BR or CALL copies the buffers to the address registers. A CALL pushes the return address, page and chapter. RETN pops them and resets the buffers to the returned-to page and chapter. A not-taken BR or CALL leaves the buffers alone.
+- `pla.ts` is the 32-entry output PLA indexed by (status latch, accumulator). Accumulator value 0xA is undocumented and outputs nothing.
+- Behaviours inferred rather than documented: a failed CALL leaves the buffers untouched, SETR/RSTR ignore X, RAM powers up zeroed. Running whole play sessions against the assembler listing's labels (see Testing) found no contradiction.
+- `disasm.ts` decodes opcodes in the assembler's syntax, used by the tests.
 
-## M0 — Tooling baseline
-- `npm install`; confirm `npm test` / `npm run dev` / `tsc` run on the scaffold (add `vite.config.ts`, `index.html`, `src/main.ts` stub, vitest config).
-- `tools/gen-rom-map.ts`: parse `darktower.lst` into the git-ignored, local-only `test/fixtures/rom-map.json` (it is a disassembly of the ROM, so it is never committed) (`{addr, opcode, mnemonic, label}[]`) plus the absolute↔chapter/page/offset mapping.
-- Copy `darktower.bin` into git-ignored `roms/`; add `tools/checksum.ts` and record the expected SHA-256 in `assets/SOURCES.md`.
-- **Gate:** scaffold builds; ROM map JSON generated; bin checksum recorded.
+## Machine (`src/machine`)
+- `darktower.ts` owns the CPU and peripherals. It exposes `runCycles`, `runMs`, `runUntil`, `runMsSkippingDrum`, `tap`, `powerOn` and `saveState`/`restoreState`. Outputs reach the peripherals through the CPU's output callback.
+- **Clock:** one instruction is 6 oscillator periods; the oscillator is 425 kHz (about 70.8 instructions per millisecond). It was calibrated by matching the ROM's 16-note start-of-game tune to the notes transcribed from the original recording: best fit 425–430 kHz, 0.14 semitones rms pitch error. The note timing alone suggests about 412 kHz. `test/audio.calibration.test.ts` keeps it in tolerance.
+- `keypad.ts` combines held keys with the driven R columns into the K rows. The drum sensor ORs into K8 while R8 is set.
+- `display.ts` keeps an exponentially decaying brightness per segment (30 ms time constant), so a steadily refreshed digit reads as lit and a blanked one fades. `text()` gives the decoded characters (digits, `C`, `P`, `L`, `-`).
+- `lamps.ts` follows R5–R7, and all three go dark while R4 is high (the 75494 enable).
+- `audio.ts` logs every R10 edge with its timestamp.
+- **Drum (`drum.ts`):** one revolution is 8 sensor pulses: a long home pulse (position 0, the blank one) followed by 7 short ones (positions 1–7). The motor only moves it while R9 is set. The ROM's ROTDRUM routine counts loop iterations while the sensor is high and treats a pulse longer than twice the previous short one as home. Short pulse 107 ms, home pulse three times that, 66 ms gaps. The 107 ms is the width at which ROTDRUM measures 38 counts, so after homing the ROM's RAM holds 0/0 = 0, 1/0 = 4, 2/0 = 12 (the value in the listing's comments).
+- **Power-on RAM:** zeroed by default. Random contents leave the ROM's uninitialised flash countdown showing a stray digit for seconds before the `--` prompt; the game's own randomness comes from key timing, so zeroed RAM still gives varied games. A seeded noise fill is available for testing robustness.
+- **Skipping the drum wait:** `runMsSkippingDrum(ms, boost)` runs emulated time `boost` times faster while the motor is on. The ROM never reads a clock, so it goes through exactly the same states as a normal run; pulse widths are untouched (shrinking them would break ROTDRUM's measurements). `wallCycles` is a real-time-equivalent clock that the speaker edges are stamped with, so audio keeps its pitch and timing across skipped stretches.
 
-## M1 — CPU core (`src/cpu/`)
-1. `pla.ts`: 32-entry table indexed by (status latch, A) → O-latch pattern from the pinout file; `TDO` uses it (this chip has no `CLO`/`COMC`; 0x0B is `TPC`).
-2. `tms1400.ts` state: `rom[4096]`, `ram[8][16]` nibbles, `A, X(3b), Y(4b), status, statusLatch, PA, PB, PC(6b), CA, CB, CL, SR(3-deep stack), R(11b), O(8b)`.
-3. Decoder as a 256-entry table, one function per opcode (grouped: register/memory, arithmetic w/ carry–borrow into status, bit ops `SBIT/RBIT/TBIT1`, constants `TCY/TCMIY/LDX/LDP/TCMIY`, branches `BR/CALL/RETN`, I/O `TKA/KNEZ/SETR/RSTR/TDO/CLO`).
-4. PC: 6-bit LFSR counter (not binary increment) — implement `nextPC()` and a lookup used by tests to convert to absolute ROM address. Branch/call page-buffer and chapter rules per TI manual (`tms1400info.pdf`); `status` gating of BR/CALL.
-5. `step()` returns executed address + opcode; single-cycle model (clock rate applied at machine level).
-- **Tests:** per-opcode unit tests (table-driven from the manuals); a "straight-line" test running `darktower.bin` with no inputs and asserting the executed address sequence matches the `.lst` flow for the first N instructions (N grown until the first K-input poll).
-- **Gate (met):** decoder reproduces all 4096 listing entries; PC chain matches the listing on all 64 pages; `AD2B10` README vector passes; boot reaches the `ROTDRUM` call with the documented RAM init; zero branch-target / return-address mismatches vs the listing labels; no stack over/underflow.
-- **Deferred to M2:** the `ROTDRUM` landmark (0/0=0, 1/0=4, 2/0=12) needs a real drum pulse model (ROTDRUM measures pulse widths; uniform pulses never converge). The `LC0` vectors in `Dark Tower Info.txt` are not used: the routine is not named in the symbol file.
-- **Open CPU assumptions (verify in M2 with more coverage):** failed CALL leaves PB/CB untouched; RETN resets PB/CB to the returned page/chapter; SETR/RSTR ignore X; O-PLA input 0xA outputs nothing; RAM powers up zeroed.
-- **Risk handling:** if the sequence diverges, bisect with a MAME `printf` trace (`curpc,a,x,y,status`) — capture once and store as `test/fixtures/mame-boot.trace`.
+## Audio (`src/audio`, `src/ui/audio-out.ts`)
+- The ROM makes sound by toggling R10. `SquareRenderer` turns timestamped level changes into samples (light low-pass, DC blocker) and is pure code, so the AudioWorklet in `speaker-worklet.ts` is a thin shell around it.
+- `EdgeClock` maps emulated cycles onto the audio clock with an 80 ms lead and re-anchors after a stall, a power cycle or a restore. Edges already in the past are dropped rather than played in a burst.
+- `motor.ts` synthesizes the drum motor sound (a rumble, a faint whine with a wobble, band-passed noise); nothing is sampled.
+- Browsers only start audio after a user gesture, so the context is created on the first click or key press.
 
-## M2 — Machine + peripherals (`src/machine/`)
-Build in this order, each with unit tests:
-1. `keypad.ts`: `press(key)/release(key)`; given current R0–R2 outputs, produce K1/2/4/8. Includes R8/K8 sensor OR-ing.
-2. `display.ts`: sample O/R4 each cycle, accumulate per-digit on-time → stable 2-digit value + blank/flash state (persistence filter over ~a frame of cycles).
-3. `lamps.ts`: R5–R7 → 3 booleans (with same persistence).
-4. `drum.ts`: state machine — motor R9 on → advance position every *T* cycles, toggle sensor per mechanical detent; expose `(position 0–?, ring)`. Reverse-engineer *T* and detent geometry from `ROTDRUM` in the asm, validate with MAME's `mbdtower` driver.
-5. `audio.ts` (data only here): record `{cycle, R10}` edge log; Web Audio comes in M4.
-6. `darktower.ts`: owns CPU + peripherals, `runCycles(n)`, `runMs(ms)` using oscillator rate derived from 43 kΩ / 56 pF (verify against MAME; tune from WAV pitches in M4), `snapshot()/restore()`.
-7. `tools/cli.ts`: headless harness — script of `{t, key}` → prints digits, lamps, drum, R10 edge count.
-- **Scenario tests (`test/scenarios/`):** power-on intro; player/level select; Move to a result; Frontier/Sanctuary/Bazaar/Tomb entry. Assertions on LED text + drum frame.
-- **RNG:** expose `seed` mode (fixed free-running-counter phase) for deterministic tests; real mode uses wall-clock key timing.
-- **Status: done.** Drum model: 1 long home pulse + 7 short pulses per revolution, motor-gated; short pulse 130 ms is tuned so ROTDRUM ends with 0/0=0, 1/0=4, 2/0=12 (the listing landmark). Display uses decaying per-segment brightness for persistence. Oscillator assumed 350 kHz (instruction = 6 clocks), to be calibrated in M4.
-- **Gate (first milestone from PLAN):** CLI boots the real ROM, takes keys, and reaches the player-count prompt with correct digits and a settled drum.
+## Browser UI (`src/ui`)
+- `tower-view.ts` draws the tower. The LED digits are SVG, with unlit segments faintly visible, and the buttons are HTML.
+- `drum-frames.ts` maps drum position and lit lamp to a symbol: positions 1–7, three symbols each (see [ART.md](ART.md)). At position 0 the window glows when a lamp is lit and shows no picture.
+- **Artwork:** the app ships no game artwork. `art-store.ts` keeps user-supplied images in IndexedDB matched by file name, and `placeholders.ts` generates a card for every symbol without one.
+- `app.ts` runs the frame loop (a pacer caps catch-up at 100 ms), input (pointer, touch and keyboard), pause (also when the tab is hidden), the ROM loader, saved games, and the settings controls.
+- **Saved games:** the machine state (CPU, RAM, drum) is stored every few seconds, on pause and when the page is hidden, and restored on the next visit. A **Power cycle** clears it.
+- **Settings** (volume, mute, drum effects) are remembered per browser in localStorage. **Drum effects** switches off the spinning animation, the motor sound and the wait for the drum to turn.
+- Internal storage names (IndexedDB database and localStorage key) are kept stable so stored data stays readable.
 
-## M3 — Browser UI (`src/ui/`)
-- **Status: implemented; core path checked by hand in a desktop browser** (boot, setup prompts, Inventory with lamps and drum symbols, Power cycle, Move turns incl. nothing/lost/Dragon outcomes). The remaining manual checklist from the M3 PR (resume, pause, Change ROM, phone layouts, location keys) was completed by the maintainer before merging. Done: tower view, frame loop with pacing cap, ROM loader + IndexedDB, saved games, pause, keyboard/touch input. Not done: responsive polish after real-device testing, drum rotation animation beyond a simple stripe overlay (M4). LED digits are SVG and buttons are HTML because the art repo's digit/button PNGs are Apple CgBI files that browsers can't decode. Art copied: `assets/screens/` (22 frames).
-- `tower-view`: layout from the real unit; drum window maps `(position, ring)` → `assets` frame (build `assets/drum-map.json` from the 27 screen images); 2× 7-seg SVG with brief afterglow; 3 lamps; 12 buttons with pointer + keyboard bindings.
-- Main loop: `requestAnimationFrame` drives `runMs(dt)` with a cap to avoid catch-up spirals; pause on `visibilitychange`.
-- ROM loader: file picker → SHA-256 check → IndexedDB; blocking onboarding screen when no ROM.
-- Save/restore: `snapshot()` to IndexedDB on pause/unload; "Resume game" on launch.
-- Responsive layouts (phone portrait, tablet landscape); haptics on press.
-- **Gate:** play a full turn sequence in the browser on desktop + phone with silent audio.
+## Offline and installing
+- `public/manifest.webmanifest` and original icons (`tools/gen-icons.ts`, no Hasbro artwork).
+- `src/pwa/sw.template.js` is the service worker. A small Vite plugin in `vite.config.ts` fills in the precache list of the built files and a version taken from a hash of their contents. Any navigation is answered with the cached app shell, so the app opens offline.
+- A new version waits until the player presses **Reload** in the update banner, so an update never swaps files under a game in progress.
+- The worker never fetches or caches the ROM, artwork or saves: they live in IndexedDB.
+- The build uses relative URLs (`base: './'`), so it works from any path or static host.
 
-## M4 — Audio + polish
-- **Status: implemented; sound checked by ear by the maintainer against a physical tower (very close, if not identical).** Done: oscillator calibrated to **425 kHz** by matching the ROM's start-of-game tune to `intro.mid` (pitch error 0.14 semitones rms, pace within 3%; locked in by `test/audio.calibration.test.ts`; drum pulse timing re-derived so the ROTDRUM landmark still holds); `SquareRenderer` (pure, tested) + `EdgeClock` (emulated cycles to audio-clock time, 80 ms lead, re-anchors after stalls) behind an AudioWorklet; a synthesized drum motor sound (`src/audio/motor.ts`) keyed to R9; mute, volume (persisted), and a ♪ visual cue that also lights when muted.
-- The WAV recordings in `~/repos/DarkTower/sounds/wav` were not usable for pitch: they ring at the speaker's ~2.7 kHz resonance whatever the note. The MIDI transcriptions were.
-- Not done: tune drum animation timing and LED flash rates by eye/ear.
+## Testing
+- **Unit:** every opcode, the peripherals, the audio renderer and clock, settings, art-file matching and placeholders, the service worker against fake browser APIs, and the DOM view under jsdom.
+- **Against the ROM** (needs `roms/darktower.bin`): scenarios that play through boot, level and player selection, Inventory, and Move; boot from 25 random power-on RAM contents; saved-state restore continuing identically; skipping the drum wait giving identical machine state; the clock calibration against the recorded tune.
+- **Against the disassembly listing** (optional, needs a locally generated `test/fixtures/rom-map.json`, which is never committed because it is a disassembly of the ROM): the decoder reproduces every listed instruction, the PC chain matches the listing's order on all 64 pages, and during whole play sessions every taken BR/CALL lands on the listing's label and every RETN returns to its caller.
+- Determinism: the CPU and machine have no wall-clock or random dependency; time is injected.
 
-## M5 — PWA + release
-- Manifest, service worker (precache app shell + assets; ROM stays user-supplied), install docs, in-app rules link.
-- Static deploy (GitHub Pages), README "how to play with a physical board".
-- Manual full-game test against `darktowerrules.pdf` (Dark Tower win with 3 keys).
+## Not built
+- A hosted version. The repository is private for now.
+- An in-app link to the rules PDF (the scan is large and belongs to Hasbro, so link out rather than bundle).
+- A rules engine that works without the ROM, and the hardware replacement idea (see [PLAN.md](PLAN.md)).
 
-## Cross-cutting
-- **Testing layers:** unit (opcodes) → listing trace → MAME trace → scenarios. CI via `npm test` + `tsc --noEmit`.
-- **Determinism:** CPU/machine have no wall-clock or `Math.random` dependency; time is injected.
-- **Performance:** TMS1400 is ~hundreds of kHz; a tight typed-array loop in TS is ample. Avoid per-step allocations.
-- **Licensing:** ROM/art/sound never committed to a public remote; keep `assets/` provenance in `SOURCES.md`.
-
-## Open decisions
-1. **UI layer:** vanilla TS (recommended; UI is tiny) vs Preact/Svelte.
-2. **Assets:** copy art/sounds into this repo's `assets/` (private repo) vs reference sibling repos at build time via a script.
-3. **MAME access:** is MAME installed locally to capture golden traces? If not, M1 relies on the `.lst` flow only, with a weaker oracle for status-latch/page-buffer quirks.
-4. **Clock rate:** derive from RC values, or calibrate empirically from WAV pitches (recommended: start from MAME's value, calibrate in M4).
-
-## Release hygiene (licensing prep)
-- The ROM, anything derived from it, third-party art and sampled sounds are kept out of the repository. Art is user-supplied (`docs/ART.md`) with generated placeholders; the motor sound is synthesized.
-- **Before making the repository public:** the git history still contains the earlier ROM-derived fixture and the copied art/motor sample (removed from the tree in this change). Publish from a fresh history (or rewrite it with `git filter-repo`), then add the LICENSE.
-
-## Drum effects option
-"Drum effects" in the top bar (remembered per browser, on by default) controls the drum's spinning animation, its motor sound **and the wait for it to turn**. Off: the picture changes straight away.
-
-The ROM never reads a clock: ROTDRUM counts loop iterations while the sensor is high, so only the number and relative width of the sensor pulses matter, not how long they take. With effects off the machine therefore just runs 30x faster in emulated time whenever the drum motor (R9) is on (`DarkTower.runMsSkippingDrum`). Pulse widths are untouched (shrinking them would break the ROM's measurements and its "home pulse is more than twice a short pulse" test), so the ROM goes through exactly the same states as a normal run (`test/machine.scenarios.test.ts` checks that equal emulated cycles give equal state). Speaker edges are stamped with `wallCycles`, a real-time-equivalent clock, so audio keeps its pitch and timing.
+## Before making the repository public
+- The ROM, anything derived from it, third-party art and sampled sounds are kept out of the working tree, but the git history still contains an earlier ROM-derived fixture and copied art and audio. Publish from a fresh history, or rewrite it with `git filter-repo`.

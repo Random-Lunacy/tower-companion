@@ -183,6 +183,9 @@ export class TowerView {
       if (frame) this.drumImg.src = this.frameUrl(frame);
       this.drumEl.classList.toggle('lit', frame !== null);
     }
+    // position 0 has no film: with a lamp lit the window simply glows (the start-up lamp check)
+    const anyLamp = upper || middle || lower;
+    this.drumEl.classList.toggle('glow', anyLamp && m.drum.detent === 0);
     this.drumEl.classList.toggle('spinning', this.drumEffects && m.drum.motor);
 
     // screen-reader label, throttled so it doesn't chatter while digits flash

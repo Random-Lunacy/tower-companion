@@ -1,5 +1,5 @@
 // TMS1400 core: 4096x8 ROM, 128x4 RAM (X 3 bits, Y 4 bits), 3-level call stack.
-// No Node/DOM dependencies; keep it portable (the same core will be ported to C for Phase 7).
+// No Node/DOM dependencies; keep it portable (it could be ported to C for a hardware replacement, see docs/PLAN.md).
 
 import { plaOutput } from './pla.ts';
 
