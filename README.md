@@ -8,16 +8,17 @@ Approach: emulate the tower's TMS1400 microcontroller running the original ROM, 
 
 See [docs/PLAN.md](docs/PLAN.md) for the full project plan.
 
-## Status
-Playable in the browser with your own ROM. What works today:
+## Features
+- **Emulator:** the TMS1400 core runs the original ROM, with the keypad, two multiplexed LED digits, three lamps, the speaker and the rotating drum modelled around it.
+- **Browser UI:** the tower's drum window, LED digits, lamps and 12-button keypad (touch, mouse and keyboard). The ROM you supply is checked by SHA-256 and kept only in your browser. Pause, and automatic saved games that resume where you left off.
+- **Sound:** the tower's beeps and tunes are synthesized from the ROM's own speaker output (an AudioWorklet square wave), with a synthesized drum motor sound, a mute button and volume slider, and a ♪ cue that lights whenever sound plays, even when muted. The emulated clock (425 kHz) is calibrated against the original tower's start-up tune.
+- **Drum effects:** the drum's spinning animation, motor sound and the wait for it to turn can be switched off with **Drum effects**; the picture then changes straight away.
+- **Your own artwork:** the drum pictures are optional. Add images from your own copy of the game, or use the generated placeholders (see [docs/ART.md](docs/ART.md)).
+- **Installable and offline:** a web manifest, original icons and a service worker that caches the app itself, so it can be installed on a phone or desktop and opened without a network. Updates wait for you to press Reload, so a new version never swaps out under a game in progress. The ROM, your artwork and saved games live in your browser's IndexedDB; the service worker never fetches or caches them.
 
-- **Emulator:** the TMS1400 core runs the original ROM; keypad, two multiplexed LED digits, three lamps and the rotating drum are modelled (milestones M0–M2).
-- **Browser UI (M3):** tower view with drum window and symbols, LED digits, lamps and the 12-button keypad (touch, mouse and keyboard); ROM loader (checked by SHA-256, kept in your browser only); pause; automatic saved games. Checked by hand in a desktop browser: boot, level/player selection, Inventory (warriors, food, gold with the right lamps and drum symbols), Power cycle, and several Move turns (nothing happens, lost, Dragon).
-- **Sound (M4):** the tower's beeps and tunes are synthesized from the ROM's own speaker output (an AudioWorklet square wave), with a synthesized drum motor sound and a spinning animation while it turns (switch these off with **Drum effects** and the drum no longer animates, makes noise or makes you wait: the picture changes straight away), a mute button and volume slider, and a ♪ cue that lights when sound plays even if muted. The clock rate (425 kHz) was calibrated by matching the ROM's start-of-game tune to the notes transcribed from the original recording, and sounds very close to a physical tower.
-- **Installable and offline (M5):** a web manifest, original icons and a service worker that caches the app itself, so it can be installed on a phone or desktop and opened without a network. Updates wait for you to press Reload, so a new version never swaps out under a game in progress. The ROM, your artwork and saved games live in your browser's IndexedDB; the service worker never fetches or caches them.
-- **Not yet:** a deployed site, a rules engine without the ROM, and the hardware replacement idea. The manual test checklist from the M3 pull request was completed before merging.
+**Not included:** a hosted version, a rules engine that works without the ROM, and the hardware replacement idea in [docs/PLAN.md](docs/PLAN.md).
 
-See [docs/IMPLEMENTATION.md](docs/IMPLEMENTATION.md) for the milestone map.
+See [docs/IMPLEMENTATION.md](docs/IMPLEMENTATION.md) for how it works.
 
 ## Getting started
 
@@ -84,7 +85,7 @@ The path defaults to `~/repos/Dark-Tower/darktower.lst`. Everything else (includ
 
 ## Layout
 - `src/cpu` TMS1400 core · `src/machine` peripherals · `src/ui` browser UI (vanilla TypeScript, no framework) · `src/rules` future rules engine
-- `test` unit/trace/scenario tests (`test/helpers/rig.ts` is the ROM test rig) · `tools` helper scripts (including `gen-icons.ts`, which draws the app icons) · `assets` provenance notes (no third-party files) · `roms` local ROM (git-ignored) · `docs` plan and implementation map
+- `test` unit/trace/scenario tests (`test/helpers/rig.ts` is the ROM test rig) · `tools` helper scripts (including `gen-icons.ts`, which draws the app icons) · `assets` provenance notes (no third-party files) · `roms` local ROM (git-ignored) · `docs` plan, design notes and the artwork spec
 
 ## Thanks
 This project stands on other people's careful work, and it would not exist without it:

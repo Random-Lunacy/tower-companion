@@ -1,7 +1,5 @@
 # Tower Companion — Project Plan
 
-*(The project was started under the working name "Dark Tower Companion"; the folder and internal storage names still use it.)*
-
 ## Context
 The 1981 Milton Bradley Dark Tower board game depends on an electronic tower (TMS1400 MCU, 12-button keypad, 2 seven-segment LEDs, 3 lamps, speaker, motor-driven 3-ring drum with rotation sensor) that often no longer works. The rest of the game (board, pieces, cards) is fine. Goal: a web app that stands in for the tower so a physical copy can still be played.
 
@@ -12,7 +10,7 @@ Assets already on hand:
 Decisions made: **emulator-first, rules engine later; web app / PWA (TypeScript)**.
 
 ## Architecture
-**Project setup (first action after approval):** create a new folder `~/repos/dark-tower-companion` (separate from `Dark-Tower` and `DarkTower`, which stay read-only sources), `git init` locally with an initial commit containing: README (goals + this plan copied to `docs/PLAN.md`), `.gitignore`, `package.json`/`tsconfig`/Vite scaffold, the empty `src/` and `test/` layout below, and a `docs/` + `assets/SOURCES.md` noting where ROM/art/sound originate. No GitHub remote is created; the user will add it once the initial setup is done. The ROM is not committed by default (see licensing in Phase 6); copy it into a git-ignored `roms/` for local development. Vite + TypeScript, no framework needed beyond a light UI layer (Preact/Svelte optional).
+**Project layout.** Vite + TypeScript, no framework beyond a light UI layer. The ROM is not committed (see licensing in Phase 6); it is copied into a git-ignored `roms/` for local development.
 
 ```
 src/
