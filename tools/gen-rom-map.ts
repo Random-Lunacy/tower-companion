@@ -24,10 +24,10 @@ export function parseListing(src: string): RomMapEntry[] {
     const rest = m[7];
     out.push({
       chapter: +m[1],
-      page: parseInt(m[2], 16),
-      pc: parseInt(m[3], 16),
-      addr: parseInt(m[4], 16),
-      opcode: parseInt(m[5], 16),
+      page: Number.parseInt(m[2], 16),
+      pc: Number.parseInt(m[3], 16),
+      addr: Number.parseInt(m[4], 16),
+      opcode: Number.parseInt(m[5], 16),
       line: +m[6],
       label: rest.slice(0, 8).trim(),
       text: rest.slice(8).split(';')[0].trim(),

@@ -17,7 +17,7 @@ function serviceWorker(): Plugin {
       for (const name of readdirSync('public', { recursive: true, encoding: 'utf8' })) {
         if (/\.[a-z0-9]+$/i.test(name)) files.set(name.replaceAll('\\', '/'), readFileSync(`public/${name}`));
       }
-      const names = [...files.keys()].sort();
+      const names = [...files.keys()].sort((a, b) => a.localeCompare(b, 'en'));
       const hash = createHash('sha256');
       for (const name of names) hash.update(name).update(files.get(name)!);
       const precache = ['./', ...names.map((n) => `./${n}`)];

@@ -77,13 +77,14 @@ describe('service worker', () => {
     const sw = loadWorker();
     await sw.dispatch('install');
     const cached = [...sw.stores.get('tower-companion-v2')!.keys()];
-    expect(cached.sort()).toEqual(['app/', 'app/assets/app.css', 'app/assets/app.js', 'app/index.html'].map((p) => 'https://example.test/' + p).sort());
+    const byName = (a: string, b: string) => a.localeCompare(b, 'en');
+    expect(cached.sort(byName)).toEqual(['app/', 'app/assets/app.css', 'app/assets/app.js', 'app/index.html'].map((p) => 'https://example.test/' + p).sort(byName));
   });
 
   it('removes older Tower Companion caches (and only those) on activate, then takes control', async () => {
     const sw = loadWorker({ existingCaches: ['tower-companion-v1', 'tower-companion-v2', 'someone-elses-cache'] });
     await sw.dispatch('activate');
-    expect([...sw.stores.keys()].sort()).toEqual(['someone-elses-cache', 'tower-companion-v2']);
+    expect([...sw.stores.keys()].sort((a, b) => a.localeCompare(b, 'en'))).toEqual(['someone-elses-cache', 'tower-companion-v2']);
     expect(sw.state.claimed).toBe(true);
   });
 
@@ -91,8 +92,17 @@ describe('service worker', () => {
     const sw = loadWorker();
     await sw.dispatch('install');
     expect(sw.state.skipped).toBe(false); // no automatic skipWaiting: updates wait for the player
-    await sw.dispatch('message', { data: 'skip-waiting' });
+    await sw.dispatch('message', { data: 'skip-waiting', origin: 'https://example.test' });
     expect(sw.state.skipped).toBe(true);
+  });
+
+  it('ignores update messages that do not come from its own origin', async () => {
+    const sw = loadWorker();
+    await sw.dispatch('message', { data: 'skip-waiting', origin: 'https://elsewhere.test' });
+    await sw.dispatch('message', { data: 'skip-waiting', origin: '' });
+    expect(sw.state.skipped).toBe(false);
+    await sw.dispatch('message', { data: 'something else', origin: 'https://example.test' });
+    expect(sw.state.skipped).toBe(false);
   });
 
   it('serves cached files without touching the network', async () => {

@@ -16,15 +16,16 @@ self.addEventListener('install', (event) => {
 });
 
 self.addEventListener('message', (event) => {
+  // only our own pages may activate a waiting version
+  if (event.origin !== self.location.origin) return;
   if (event.data === 'skip-waiting') self.skipWaiting();
 });
 
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     (async () => {
-      for (const key of await caches.keys()) {
-        if (key.startsWith(CACHE_PREFIX) && key !== CACHE) await caches.delete(key);
-      }
+      const keys = await caches.keys();
+      await Promise.all(keys.filter((key) => key.startsWith(CACHE_PREFIX) && key !== CACHE).map((key) => caches.delete(key)));
       await self.clients.claim();
     })(),
   );

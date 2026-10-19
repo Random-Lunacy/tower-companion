@@ -8,7 +8,7 @@ const RING_COLORS: Record<Ring, { bg: string; fg: string }> = {
   lower: { bg: '#2e1a45', fg: '#c9a4f5' },
 };
 
-const escapeXml = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+const escapeXml = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.codePointAt(0)};`);
 
 export function placeholderSvg(info: FrameInfo): string {
   const { bg, fg } = RING_COLORS[info.ring];
