@@ -7,7 +7,7 @@ Design notes for Tower Companion: what the hardware does, how each layer models 
 - **Pins:** R0–R2 drive the keypad columns, R4 enables the 75494 driver, R5–R7 are the lamps (lower, middle, upper), R8 powers the rotation sensor (read on K8), R9 is the drum motor and R10 the speaker. O0–O6 drive the LED segments and O7 selects the digit. K1/K2/K4/K8 read the key rows.
 - **Keypad:** a 3 × 4 matrix (columns on R2/R1/R0, rows on K1–K8). The ROM's key-scan routine reports codes 0–11: Yes, Haggle, Tomb/Ruin, Dark Tower, Repeat, Bazaar, Move, Frontier, No, Clear, Sanctuary/Citadel, Inventory.
 - **Display:** two multiplexed 7-segment digits. A TDO instruction loads the O latches through an output PLA from the accumulator and the status latch; the status latch becomes O7, the digit select.
-- **Drum:** one drum with 8 positions. Position 0 has no film over the lamps (it is on show during the start-up lamp check, where the lamps light in turn); each of positions 1–7 carries three symbols, and the lit lamp picks which of the three you see. The motor turns it and a sensor produces pulses.
+- **Drum:** one drum with 8 positions. Position 0 has no film over the lamps (it is shown during the start-up lamp check, where the lamps light in turn); each of positions 1–7 carries three symbols, and the lit lamp picks which of the three you see. The motor turns it and a sensor produces pulses.
 
 ## CPU (`src/cpu`)
 - `tms1400.ts` is the core: ROM, RAM, A, X (3 bits), Y (4 bits), status and status latch, PA/PB (page address and buffer), CA/CB (chapter), PC, the R and O latches, and a 3-deep ring for return addresses (PC, page and chapter). It has no browser or Node dependencies.
