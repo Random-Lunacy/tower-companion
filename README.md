@@ -20,6 +20,21 @@ See [docs/PLAN.md](docs/PLAN.md) for the full project plan.
 
 See [docs/IMPLEMENTATION.md](docs/IMPLEMENTATION.md) for how it works.
 
+## Playing the game
+Tower Companion replaces only the electronic tower. To play you also need:
+
+- **A physical copy of the game's board and pieces.** The board, the pieces and the movement around the realm all stay on the table; the app does not track them.
+- **The rule book.** It has both the gameplay instructions and the instructions for operating the tower. This project does not include the rules, so keep the rule book beside you.
+- **Your own tower ROM**, loaded once in the app (see [Getting started](#getting-started)). Without it the app can't run the tower.
+
+Set the phone or tablet down beside the board and use it exactly as you would the tower: the same twelve buttons, the same two-digit display, the same three lamps and drum window, the same sounds. Press a key at the flashing `--` to power it on; after the start-up lamp check the tower asks for the level (`L1`) and the number of players (`P1`), as the rule book describes. From then on, follow the rule book.
+
+Handy when playing at the table:
+- **Pause** (or **Esc**) freezes the tower, for example when a turn is interrupted. Your game is also saved automatically, so you can close the app, or let the phone sleep, and carry on later.
+- **Drum effects** switches off the drum's spinning animation, motor sound and wait if you would rather not have them; the picture then changes straight away.
+- Keyboard shortcuts are listed under [Using the app](#using-the-app) if you play on a laptop.
+- A real tower makes its beeps and tunes from a small speaker; use **Mute** or the volume slider to suit the room.
+
 ## Getting started
 
 ### Prerequisites
