@@ -8,10 +8,44 @@
   "orientation": "any",
   "background_color": "#0d0d10",
   "theme_color": "#1b1b21",
-  "categories": ["games", "utilities"],
+  "categories": [
+    "games",
+    "utilities"
+  ],
   "icons": [
-    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "screenshots": [
+    {
+      "src": "screenshots/wide.png",
+      "sizes": "1247x680",
+      "type": "image/png",
+      "form_factor": "wide",
+      "label": "The tower on a desktop: drum window, two-digit display and keypad"
+    },
+    {
+      "src": "screenshots/narrow.png",
+      "sizes": "704x893",
+      "type": "image/png",
+      "form_factor": "narrow",
+      "label": "The tower on a phone: drum window, two-digit display and the twelve buttons"
+    }
   ]
 }

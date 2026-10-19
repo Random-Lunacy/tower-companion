@@ -20,7 +20,8 @@ function serviceWorker(): Plugin {
       const names = [...files.keys()].sort((a, b) => a.localeCompare(b, 'en'));
       const hash = createHash('sha256');
       for (const name of names) hash.update(name).update(files.get(name)!);
-      const precache = ['./', ...names.map((n) => `./${n}`)];
+      // the install-dialog screenshots are only fetched by the browser's install UI, so they are not precached
+      const precache = ['./', ...names.filter((n) => !n.startsWith('screenshots/')).map((n) => `./${n}`)];
       const source = readFileSync('src/pwa/sw.template.js', 'utf8')
         .replace("const VERSION = '__VERSION__';", `const VERSION = '${hash.digest('hex').slice(0, 12)}';`)
         .replace('const PRECACHE = __PRECACHE__;', `const PRECACHE = ${JSON.stringify(precache, null, 2)};`);
