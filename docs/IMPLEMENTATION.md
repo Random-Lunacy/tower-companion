@@ -58,9 +58,6 @@ Design notes for Tower Companion: what the hardware does, how each layer models 
 - Determinism: the CPU and machine have no wall-clock or random dependency; time is injected.
 
 ## Not built
-- A hosted version. The repository is private for now.
+- A hosted version.
 - An in-app link to the rules PDF (the scan is large and belongs to Hasbro, so link out rather than bundle).
 - A rules engine that works without the ROM, and the hardware replacement idea (see [PLAN.md](PLAN.md)).
-
-## Before making the repository public
-- The ROM, anything derived from it, third-party art and sampled sounds are kept out of the working tree, but the git history still contains an earlier ROM-derived fixture and copied art and audio. Publish from a fresh history, or rewrite it with `git filter-repo`.
