@@ -18,8 +18,7 @@ photos of the drum). They are stored only in your browser (IndexedDB) and are ne
   the file being an image.
 - **Formats:** PNG, JPEG or WebP (anything the browser can display), up to 8 MB each.
 - **Shape:** aspect ratio **10:7** (landscape). The drum window crops to fit, so other shapes still work
-  but may lose their edges. The original game's symbols are small; **300 × 210 pixels or larger** looks
-  good on phones and tablets.
+  but may lose their edges. **300 × 210 pixels or larger** looks good on phones and tablets.
 - **Content:** the symbol on its own, as it appears in the tower's window. The tower lights one of three
   symbols on each drum position, so each file is a single symbol, not a strip.
 

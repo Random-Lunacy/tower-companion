@@ -19,8 +19,7 @@ Foundations, in the order they were built:
 
 ## Next: release
 - Host the app as a static site with a "how to play with a physical copy" guide.
-- Before the repository goes public: publish from a fresh git history (or rewrite it), since earlier history contains material that is no longer in the tree.
-- Decide on hosting. The repository is private for now, GitHub Pages from a private repository needs a paid plan, and a public site makes the app's code public (the app contains no Hasbro material).
+- Decide on hosting: a static host (for example GitHub Pages) is enough. The app contains no Hasbro material, since the ROM and artwork are supplied by each user.
 - Link out to the rules PDF rather than bundling it (it is a large scan and Hasbro's).
 
 ## Polish ideas
