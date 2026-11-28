@@ -14,7 +14,7 @@ It works by emulating the tower's TMS1400 microcontroller running the original R
 - **Your own artwork:** the drum pictures are optional. Add images from your own copy of the game, or use the generated placeholders (see [docs/ART.md](docs/ART.md)).
 - **Installable and offline:** a web manifest, original icons and a service worker that caches the app itself, so it can be installed on a phone or desktop and opened without a network. Updates wait for you to press Reload, so a new version never swaps out under a game in progress. The ROM, your artwork and saved games live in your browser's IndexedDB; the service worker never fetches or caches them.
 
-**Not included:** a hosted version, a rules engine that works without the ROM, and the hardware replacement idea (see the roadmap).
+**Not included:** a rules engine that works without the ROM, and the hardware replacement idea (see the roadmap).
 
 ## Playing the game
 Tower Companion replaces only the electronic tower. To play you also need:
@@ -32,7 +32,7 @@ Handy when playing at the table:
 - A real tower makes its beeps and tunes from a small speaker; use **Mute** or the volume slider to suit the room.
 
 ## Running the app
-There is no hosted version, so you run it yourself.
+The app is hosted at **https://random-lunacy.github.io/tower-companion/**: open it, add your own ROM (see below), and install it to your home screen if you like. The hosted copy contains no Hasbro material; the ROM and any artwork you add stay in your browser. You can also run it yourself, as follows.
 
 **Prerequisites:** Node.js 22.18 or newer (the helper scripts in `tools/` are TypeScript files run directly with `node`, which relies on built-in type stripping; developed on Node 26) and npm.
 
@@ -51,7 +51,7 @@ npm run build && npm run preview     # serves the built app at http://localhost:
 ### Installing and using it offline
 Service workers and installing work on `localhost` and on any HTTPS address, not on plain `http://` LAN addresses. In Chrome or Edge, open the preview server's page and use the install button in the address bar; the app then opens in its own window and works without a network. When a new build is available, an "A new version is available" banner appears and **Reload** switches to it.
 
-To install on a phone without hosting the app publicly you need HTTPS. A private tunnel to your own machine works, for example [Tailscale Serve](https://tailscale.com/kb/1242/tailscale-serve) (`tailscale serve --bg 4173`), which gives an `https://<machine>.<tailnet>.ts.net` address reachable only from your own devices. The build uses relative URLs, so it also works from a sub-folder on any static host.
+To install on a phone from a copy you run yourself you need HTTPS. A private tunnel to your own machine works, for example [Tailscale Serve](https://tailscale.com/kb/1242/tailscale-serve) (`tailscale serve --bg 4173`), which gives an `https://<machine>.<tailnet>.ts.net` address reachable only from your own devices. The build uses relative URLs, so it also works from a sub-folder on any static host.
 
 ### Browser support
 Needs a current browser with AudioWorklet, IndexedDB and service workers. It was developed and hand-tested in Microsoft Edge on Windows; other Chromium browsers should behave the same, while Firefox and Safari have not been tested.

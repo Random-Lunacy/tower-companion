@@ -58,6 +58,5 @@ Design notes for Tower Companion: what the hardware does, how each layer models 
 - Determinism: the CPU and machine have no wall-clock or random dependency; time is injected.
 
 ## Not built
-- A hosted version.
 - An in-app link to the rules PDF (the scan is large and belongs to Hasbro, so link out rather than bundle).
 - A rules engine that works without the ROM, and the hardware replacement idea (see [PLAN.md](PLAN.md)).
