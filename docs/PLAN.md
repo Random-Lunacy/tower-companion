@@ -17,9 +17,9 @@ Foundations, in the order they were built:
 3. **Sound:** the ROM's speaker output synthesized as audio, the emulated clock calibrated against the original tower's tune, and a synthesized motor sound.
 4. **Installable and offline:** manifest, icons and a service worker that caches the app (never the ROM, artwork or saves).
 
-## Next: release
-- Host the app as a static site with a "how to play with a physical copy" guide.
-- Decide on hosting: a static host (for example GitHub Pages) is enough. The app contains no Hasbro material, since the ROM and artwork are supplied by each user.
+## Release
+- The app is published as a static site on GitHub Pages (`.github/workflows/pages.yml`). It contains no Hasbro material, since the ROM and artwork are supplied by each user.
+- Still to do: a "how to play with a physical copy" guide.
 - Link out to the rules PDF rather than bundling it (it is a large scan and Hasbro's).
 
 ## Polish ideas
